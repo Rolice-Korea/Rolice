@@ -79,20 +79,20 @@ public class RcLevelEditorProxy : MonoBehaviour
             ApplyEditorTileColor(go, tileData.colorType);
     }
 
-    static RcFaceSkinRegistry _cachedFaceSkinRegistry;
+    static RcColorMaterialTable _cachedColorTable;
 
     static void ApplyEditorTileColor(GameObject go, RcColorType color)
     {
-        if (_cachedFaceSkinRegistry == null)
+        if (_cachedColorTable == null)
         {
-            var guids = AssetDatabase.FindAssets("t:RcFaceSkinRegistry");
+            var guids = AssetDatabase.FindAssets("t:RcColorMaterialTable");
             if (guids.Length > 0)
-                _cachedFaceSkinRegistry = AssetDatabase.LoadAssetAtPath<RcFaceSkinRegistry>(
+                _cachedColorTable = AssetDatabase.LoadAssetAtPath<RcColorMaterialTable>(
                     AssetDatabase.GUIDToAssetPath(guids[0]));
         }
-        if (_cachedFaceSkinRegistry == null) return;
+        if (_cachedColorTable == null) return;
 
-        var mat = _cachedFaceSkinRegistry.GetFaceData(RcFaceSkinType.Default)?.GetTileMaterial(color);
+        var mat = _cachedColorTable.GetTileMaterial(color);
         if (mat == null) return;
 
         var renderer = go.GetComponentInChildren<Renderer>();

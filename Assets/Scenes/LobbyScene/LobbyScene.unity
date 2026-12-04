@@ -369,6 +369,7 @@ GameObject:
   - component: {fileID: 146032537}
   - component: {fileID: 146032539}
   - component: {fileID: 146032540}
+  - component: {fileID: 146032541}
   m_Layer: 0
   m_Name: DicePawn
   m_TagString: Untagged
@@ -411,6 +412,20 @@ MonoBehaviour:
   minInertiaSpeed: 0.1
   floatAnimator: {fileID: 0}
   pauseFloatOnDrag: 1
+  stickerComponent: {fileID: 146032541}
+--- !u!114 &146032541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 146032532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f36cb73f4b6245dcb0d49e73ffdc42ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Rolice.System.RcStickerComponent
+  targetRenderer: {fileID: 0}
 --- !u!114 &146032540
 MonoBehaviour:
   m_ObjectHideFlags: 0

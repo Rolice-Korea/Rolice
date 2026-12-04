@@ -74,15 +74,11 @@ public class RcDiceFaceController : MonoBehaviour
     public void UpdateVisuals()
     {
         if (diceRenderer == null || faceData.faces == null) return;
-
-        var registry = RcDataTableManager.FaceSkinRegistry;
-        if (registry == null) return;
-
-        var skinData = registry.GetFaceData(RcSkinSystem.ActiveFaceSkinType);
+        if (RcDataTableManager.Instance == null || RcDataTableManager.ColorMaterialTable == null) return;
 
         // materials: FadeToGray / FlashEmission 이 색을 조작하므로 인스턴스 머티리얼 사용
         var mats = diceRenderer.materials;
-        RcDiceSkinApplier.Apply(mats, faceToSlot, faceData.faces, skinData);
+        RcDiceSkinApplier.Apply(mats, faceToSlot, faceData.faces);
         diceRenderer.materials = mats;
     }
 

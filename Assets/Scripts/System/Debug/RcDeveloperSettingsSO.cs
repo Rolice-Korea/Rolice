@@ -11,5 +11,9 @@ namespace Rolice.System
 
         [Tooltip("오프라인 모드에서 인증/소비/광고 등 모두 성공으로 처리")]
         public bool backendAlwaysSucceed = true;
+
+        [Header("Debug Console")]
+        [Tooltip("에디터 및 개발 빌드에서 자동 생성할 In-game Debug Console 프리팹")]
+        public GameObject debugConsolePrefab;
     }
 }

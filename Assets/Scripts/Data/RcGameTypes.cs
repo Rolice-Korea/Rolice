@@ -1,5 +1,3 @@
-using System;
-
 namespace Rolice
 {
     public enum RcColorType
@@ -30,59 +28,31 @@ namespace Rolice
         Max
     }
 
-    public enum RcFaceSkinType
-    {
-        Default,
-        Wood,
-        Stone,
-        Metal,
-        Water,
-        Skin_1, // 면 전체 색상
-        Skin_2, // 가운데 원형 비움
-        Skin_3, // 가운데 사각 비움
-        Max
-    }
-
-    public enum RcEdgeSkinType
-    {
-		Default,
-        Bronze,
-        Silver,
-        Gold,
-        Max
-    }
-
     public enum RcScreenMode
     {
         Landscape = 0,
         Portrait  = 1,
     }
 
-    public enum RcBagTabType
-    {
-        Face,
-        Edge
-    }
-
     public enum RcShopTabType
     {
-        Face,
-        Edge
+        Sticker  = 0,
+        Currency = 1,
     }
 
     public enum RcItemType
     {
-        FaceSkin,
-        EdgeSkin,
+        Sticker  = 0,
+        Currency = 1,
     }
 
     /// <summary>
-    /// 메인 상점 스킨의 결제 방식.
-    /// 별(Star)은 결제 화폐가 아니라 해금 게이트(RequiredStars)이므로 비용 타입에 포함하지 않는다.
+    /// 메인 상점 상품의 결제 방식.
     /// </summary>
     public enum RcShopCostType
     {
-        Free, // 해금 조건만 충족하면 무상 획득
-        Gem,  // 잼 소모
+        Free = 0,
+        Gem  = 1,
+        Gold = 2,
     }
 }

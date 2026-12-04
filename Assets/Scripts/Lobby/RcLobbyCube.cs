@@ -33,11 +33,11 @@ public class RcLobbyCube : MonoBehaviour
     [SerializeField] private float slideDuration = 0.4f;
     [SerializeField] private Ease slideEase = Ease.OutCubic;
 
-    [Header("프리뷰 스킨")]
+    [Header("프리뷰 비주얼")]
     [Tooltip("면 렌더러(6슬롯). 비어 있으면 자식에서 자동 탐색")]
     [SerializeField] private MeshRenderer faceRenderer;
-    [Tooltip("테두리 렌더러(1슬롯). 비어 있으면 자식에서 자동 탐색")]
-    [SerializeField] private MeshRenderer edgeRenderer;
+    [Tooltip("주사위 스티커 컴포넌트. 비어 있으면 동일 오브젝트에서 자동 탐색")]
+    [SerializeField] private RcStickerComponent stickerComponent;
     [Tooltip("방향별 면 색상. RcDiceDirectionType 순서(+X, -X, +Y, -Y, +Z, -Z). 마주보는 면끼리 같은 색")]
     [SerializeField] private RcColorType[] faceColors =
     {
@@ -60,6 +60,7 @@ public class RcLobbyCube : MonoBehaviour
 
     public bool IsDragging => isDragging;
     public bool HasInertia => dragVelocity.magnitude > minInertiaSpeed;
+    public RcStickerComponent Sticker => stickerComponent;
 
     private void Awake()
     {
@@ -67,6 +68,8 @@ public class RcLobbyCube : MonoBehaviour
         originPosition = transform.position;
         CreateSlideRoot();
         ResolveRenderers();
+        if (stickerComponent == null)
+            stickerComponent = GetComponent<RcStickerComponent>();
     }
 
     /// <summary>
@@ -86,22 +89,23 @@ public class RcLobbyCube : MonoBehaviour
     }
 
     /// <summary>
-    /// 인스펙터 미할당 대비 폴백. 슬롯 수로 구분한다(면 = 6 이상, 테두리 = 1).
+    /// 인스펙터 미할당 대비 폴백. 6슬롯 이상인 면 렌더러를 탐색한다.
     /// </summary>
     private void ResolveRenderers()
     {
-        if (faceRenderer != null && edgeRenderer != null) return;
+        if (faceRenderer != null) return;
 
         const int faceSlotCount = RcDiceDirectionTypeExt.Count;
         foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
         {
-            int count = r.sharedMaterials.Length;
-            if (faceRenderer == null && count >= faceSlotCount) faceRenderer = r;
-            else if (edgeRenderer == null && count == 1) edgeRenderer = r;
+            if (r.sharedMaterials.Length >= faceSlotCount)
+            {
+                faceRenderer = r;
+                break;
+            }
         }
 
-        if (faceRenderer == null) Debug.LogWarning("[RcLobbyCube] faceRenderer를 찾지 못함. 스킨 프리뷰 비활성");
-        if (edgeRenderer == null) Debug.LogWarning("[RcLobbyCube] edgeRenderer를 찾지 못함. 테두리 프리뷰 비활성");
+        if (faceRenderer == null) Debug.LogWarning("[RcLobbyCube] faceRenderer를 찾지 못함.");
     }
 
     private void Start()
@@ -111,7 +115,7 @@ public class RcLobbyCube : MonoBehaviour
         if (GetComponent<Collider>() == null)
             gameObject.AddComponent<BoxCollider>();
 
-        // 씬에 박힌 정적 머티리얼 대신 저장된 스킨으로 시작
+        ApplyDefaultFaceColors();
         RestoreActiveSkin();
     }
 
@@ -219,62 +223,28 @@ public class RcLobbyCube : MonoBehaviour
             .SetEase(slideEase);
     }
 
-    // ─── Preview Skin ───────────────────────────────────────────────────
+    // ─── Preview Sticker ────────────────────────────────────────────────
 
-    /// <summary>저장된(장착 중인) 스킨으로 프리뷰를 되돌린다.</summary>
+    /// <summary>저장된(장착 중인) 스티커로 프리뷰를 되돌린다.</summary>
     public void RestoreActiveSkin()
     {
-        PreviewFaceSkin(RcSkinSystem.ActiveFaceSkinType);
-        PreviewEdgeSkin(RcSkinSystem.ActiveEdgeSkinType);
+        RcStickerSystem.ApplyEquipped(stickerComponent);
     }
 
-    /// <summary>
-    /// 면 스킨을 즉시 적용(저장하지 않음).
-    /// 스킨에 해당 색이 없으면 Default 스킨 머티리얼로 폴백한다.
-    /// </summary>
-    public void PreviewFaceSkin(RcFaceSkinType skinType)
+    /// <summary>스티커를 즉시 적용(저장하지 않음). 상점/가방 프리뷰용.</summary>
+    public void PreviewSticker(uint stickerId)
     {
-        var registry = RcDataTableManager.FaceSkinRegistry;
-        if (registry == null) return;
-
-        PreviewFaceSkin(registry.GetFaceData(skinType));
+        RcStickerSystem.SetSticker(stickerComponent, stickerId);
     }
 
-    /// <summary>
-    /// 스킨 테이블을 직접 지정해 적용. 상점처럼 ItemId로 테이블을 얻는 경로용
-    /// (테이블 헤더의 SkinType 값에 의존하지 않기 위함).
-    /// </summary>
-    public void PreviewFaceSkin(RcFaceSkinDataTable skin)
+    private void ApplyDefaultFaceColors()
     {
         if (faceRenderer == null) return;
 
-        // sharedMaterials: 에셋 머티리얼을 교체만 하므로 인스턴스 생성(materials) 불필요
         var mats = faceRenderer.sharedMaterials;
-        RcDiceSkinApplier.Apply(mats, faceToSlot, faceColors, skin);
+        RcDiceSkinApplier.Apply(mats, faceToSlot, faceColors);
         faceRenderer.sharedMaterials = mats;
     }
-
-    /// <summary>
-    /// 테두리 스킨을 즉시 적용(저장하지 않음).
-    /// 해당 행/머티리얼이 없으면 Default로 폴백, 그것도 없으면 현재 상태 유지.
-    /// </summary>
-    public void PreviewEdgeSkin(RcEdgeSkinType skinType)
-    {
-        if (edgeRenderer == null) return;
-
-        var table = RcDataTableManager.EdgeSkinDataTable;
-        if (table == null) return;
-
-        var mat = GetEdgeMaterial(table, skinType);
-        if (mat == null && skinType != RcEdgeSkinType.Default)
-            mat = GetEdgeMaterial(table, RcEdgeSkinType.Default);
-
-        if (mat != null)
-            edgeRenderer.sharedMaterial = mat;
-    }
-
-    private static Material GetEdgeMaterial(RcEdgeSkinDataTable table, RcEdgeSkinType skinType)
-        => table.TryGetEdgeData(skinType, out var row) ? row.EdgeMaterial : null;
 
     private void OnDestroy()
     {

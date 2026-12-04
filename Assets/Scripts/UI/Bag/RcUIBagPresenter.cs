@@ -1,48 +1,35 @@
 using System.Collections.Generic;
 using Engine.UI;
-using Rolice;
 using Rolice.System;
+using Rolice.System.Backend;
 using UnityEngine;
 
 namespace Rolice.UI
 {
     /// <summary>
-    /// 가방 UI의 비즈니스 로직을 담당하는 프레젠터.
-    /// 데이터(DataTable, PlayerState)와 뷰(RcUIBagPanel)를 연결함.
+    /// 가방 UI 프레젠터. Default(스티커 없음) + 상점에서 구매한 스티커 목록만 표시하고 장착한다.
     /// </summary>
     public class RcUIBagPresenter : RcUIPresenter<RcUIBagPanel>
     {
-        private RcBagTabType currentTab = RcBagTabType.Face;
-        
-        // 현재 적용된 스킨 (저장된 값)
-        private RcFaceSkinType activeFaceSkin;
-        private RcEdgeSkinType activeEdgeSkin;
-        
-        // 사용자가 현재 선택 중인 스킨 (임시 값)
-        private RcFaceSkinType selectedFaceSkin;
-        private RcEdgeSkinType selectedEdgeSkin;
+        private static readonly Color DefaultEmptyStickerSlotColor = new(0.2f, 0.2f, 0.2f, 1f);
+
+        private uint activeStickerId;
+        private uint selectedStickerId;
+
+        // 0번 = Default(스티커 없음), 이후 = 보유 스티커
+        private readonly List<RcStickerData> ownedStickers = new();
 
         protected override void OnInitialize()
         {
-            // 초기 데이터 로드
-            var data = RcPlayerState.Instance.Data;
-            activeFaceSkin = data.SelectedFaceSkin;
-            activeEdgeSkin = data.SelectedEdgeSkin;
-            
-            // 임시 선택 상태 초기화
-            selectedFaceSkin = activeFaceSkin;
-            selectedEdgeSkin = activeEdgeSkin;
+            activeStickerId   = RcPlayerState.Instance.Data.SelectedStickerId;
+            selectedStickerId = activeStickerId;
 
-            // 이벤트 연결
             Panel.OnCloseClicked += HandleClose;
             Panel.OnApplyClicked += HandleApply;
             Panel.OnResetClicked += HandleReset;
-            Panel.OnTabChanged += HandleTabChanged;
 
-            // 초기 뷰 설정
             RefreshView();
 
-            // 로비 주사위를 장착 스킨으로 맞춘 뒤 프리뷰 위치로 슬라이드
             RcLobbyCube.Instance?.RestoreActiveSkin();
             RcLobbyCube.Instance?.SlideToPreview();
         }
@@ -52,40 +39,38 @@ namespace Rolice.UI
             Panel.OnCloseClicked -= HandleClose;
             Panel.OnApplyClicked -= HandleApply;
             Panel.OnResetClicked -= HandleReset;
-            Panel.OnTabChanged -= HandleTabChanged;
 
-            // 미적용 프리뷰 원복 후 로비 주사위 원위치 복귀
             RcLobbyCube.Instance?.RestoreActiveSkin();
             RcLobbyCube.Instance?.SlideToCenter();
         }
 
         private void RefreshView()
         {
-            Panel.SelectTab((int)currentTab);
-            
-            if (currentTab == RcBagTabType.Face)
-                RefreshFaceList();
-            else
-                RefreshEdgeList();
-        }
+            ownedStickers.Clear();
 
-        private void RefreshFaceList()
-        {
-            var registry = RcDataTableManager.FaceSkinRegistry;
-            if (registry == null || registry.Rows == null) return;
-
-            var rows = registry.Rows;
-            int count = rows.Length;
-            Panel.RefreshItemList((int)currentTab, count, (index, widget) =>
+            ownedStickers.Add(new RcStickerData
             {
-                var entry = rows[index];
-                var type = entry.SkinType;
-                var skinData = entry.Table;
-                Sprite iconSprite = skinData != null ? skinData.IconSprite : null;
-                Color previewColor = RcSkinPreviewColor.FromFaceSkin(skinData, Color.white);
+                Id   = RcStickerTable.NoneId,
+                Name = "Default",
+            });
 
-                widget.Setup(index, previewColor, iconSprite, HandleItemSelected);
-                widget.SetState(selectedFaceSkin == type, false);
+            var table   = RcDataTableManager.Instance != null ? RcDataTableManager.StickerTable : null;
+            var economy = RcBackendServices.Economy;
+            if (table != null && table.Rows != null && economy != null)
+            {
+                foreach (var row in table.Rows)
+                {
+                    if (row.Id == RcStickerTable.NoneId) continue;
+                    if (economy.HasItem(row.Id.ToString()))
+                        ownedStickers.Add(row);
+                }
+            }
+
+            Panel.RefreshItemList(ownedStickers.Count, (index, widget) =>
+            {
+                var entry = ownedStickers[index];
+                widget.Setup(index, DefaultEmptyStickerSlotColor, entry.Icon, HandleItemSelected);
+                widget.SetState(selectedStickerId == entry.Id, false);
             });
 
             UpdateSelectedNameDisplay();
@@ -94,61 +79,27 @@ namespace Rolice.UI
         private void UpdateSelectedNameDisplay()
         {
             if (Panel == null) return;
-
-            string skinName = currentTab == RcBagTabType.Face 
-                ? selectedFaceSkin.ToString() 
-                : selectedEdgeSkin.ToString();
-            
-            Panel.SetSelectedSkinName(skinName);
+            Panel.SetSelectedSkinName(ResolveStickerName(selectedStickerId));
         }
 
-        private void RefreshEdgeList()
+        private static string ResolveStickerName(uint stickerId)
         {
-            var table = RcDataTableManager.EdgeSkinDataTable;
-            if (table == null || table.Rows == null) return;
+            if (stickerId == RcStickerTable.NoneId)
+                return "Default";
 
-            int count = table.Rows.Length;
-            Panel.RefreshItemList((int)currentTab, count, (index, widget) =>
-            {
-                var row = table.Rows[index];
-                Sprite iconSprite = row.IconSprite;
-                Color previewColor = RcSkinPreviewColor.FromEdgeMaterial(row.EdgeMaterial, Color.gray);
+            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerTable : null;
+            if (table != null && table.TryFind(stickerId, out var data) && !string.IsNullOrEmpty(data.Name))
+                return data.Name;
 
-                widget.Setup(index, previewColor, iconSprite, HandleItemSelected);
-                widget.SetState(selectedEdgeSkin == row.SkinType, false);
-            });
-
-            UpdateSelectedNameDisplay();
-        }
-
-        private void HandleTabChanged(int index)
-        {
-            var nextTab = (RcBagTabType)index;
-            if (currentTab == nextTab) return;
-
-            currentTab = nextTab;
-            RefreshView();
+            return stickerId.ToString();
         }
 
         private void HandleItemSelected(int index)
         {
-            if (currentTab == RcBagTabType.Face)
-            {
-                var rows = RcDataTableManager.FaceSkinRegistry?.Rows;
-                if (rows == null || index < 0 || index >= rows.Length) return;
+            if (index < 0 || index >= ownedStickers.Count) return;
 
-                selectedFaceSkin = rows[index].SkinType;
-                RcLobbyCube.Instance?.PreviewFaceSkin(selectedFaceSkin);
-            }
-            else
-            {
-                // Edge 리스트는 table.Rows 순서로 그려지므로 index ≠ enum 값일 수 있음
-                var rows = RcDataTableManager.EdgeSkinDataTable?.Rows;
-                if (rows == null || index < 0 || index >= rows.Length) return;
-
-                selectedEdgeSkin = rows[index].SkinType;
-                RcLobbyCube.Instance?.PreviewEdgeSkin(selectedEdgeSkin);
-            }
+            selectedStickerId = ownedStickers[index].Id;
+            RcLobbyCube.Instance?.PreviewSticker(selectedStickerId);
 
             UpdateSelectedNameDisplay();
             RefreshView();
@@ -156,26 +107,16 @@ namespace Rolice.UI
 
         private void HandleApply()
         {
-            // 데이터 영속화
-            var state = RcPlayerState.Instance;
-            state.Data.SelectedFaceSkin = selectedFaceSkin;
-            state.Data.SelectedEdgeSkin = selectedEdgeSkin;
-            state.SaveLocal(); // 로컬 저장 호출
+            RcStickerSystem.Equip(selectedStickerId);
+            activeStickerId = selectedStickerId;
 
-            activeFaceSkin = selectedFaceSkin;
-            activeEdgeSkin = selectedEdgeSkin;
-
-            // 저장된 값 기준으로 프리뷰 확정 (선택값과 동일하지만 단일 진실 원천을 따름)
             RcLobbyCube.Instance?.RestoreActiveSkin();
-
-            Debug.Log($"[RcUIBag] Skins Applied: Face={activeFaceSkin}, Edge={activeEdgeSkin}");
+            Debug.Log($"[RcUIBag] Sticker Applied: {activeStickerId}");
         }
 
         private void HandleReset()
         {
-            // 현재 저장된 상태로 되돌림
-            selectedFaceSkin = activeFaceSkin;
-            selectedEdgeSkin = activeEdgeSkin;
+            selectedStickerId = activeStickerId;
             RcLobbyCube.Instance?.RestoreActiveSkin();
             RefreshView();
         }

@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rolice.System.RcDeveloperSettingsSO
   offlineMode: 0
   backendAlwaysSucceed: 1
+  debugConsolePrefab: {fileID: 132536, guid: 67117722a812a2e46ab8cb8eafbf5f5e, type: 3}

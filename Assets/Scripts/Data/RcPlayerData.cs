@@ -6,10 +6,8 @@ namespace Rolice.Data
     [Serializable]
     public class RcPlayerData
     {
-        public int Version = 1;
-        
-        public RcFaceSkinType SelectedFaceSkin = RcFaceSkinType.Default;
-        public RcEdgeSkinType SelectedEdgeSkin = RcEdgeSkinType.Default;
+        public int  Version           = 1;
+        public uint SelectedStickerId = 0;
 
         public List<RcStageProgress> StageProgressList = new();
 

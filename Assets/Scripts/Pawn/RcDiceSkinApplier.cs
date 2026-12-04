@@ -1,23 +1,19 @@
 using UnityEngine;
 using Rolice;
-using Rolice.System;
 
 /// <summary>
-/// 주사위 면 스킨 적용 공용 로직. 인게임(RcDiceFaceController)과 로비(RcLobbyCube)가 공유한다.
+/// 주사위 면 색상 머티리얼 적용 공용 로직. 인게임(RcDiceFaceController)과 로비(RcLobbyCube)가 공유한다.
 /// faces / faceToSlot 은 모두 RcDiceDirectionType 순서의 6칸 배열.
 /// 머티리얼 배열 획득/반영(materials vs sharedMaterials)은 호출부 책임.
 /// </summary>
 public static class RcDiceSkinApplier
 {
-    /// <summary>
-    /// mats 배열에 스킨 머티리얼을 채운다. 스킨에 해당 색이 없으면 Default 스킨으로 폴백, 그것도 없으면 기존 유지.
-    /// </summary>
-    public static void Apply(Material[] mats, int[] faceToSlot, RcColorType[] faces, RcFaceSkinDataTable skin)
+    public static void Apply(Material[] mats, int[] faceToSlot, RcColorType[] faces)
     {
         if (mats == null || faceToSlot == null || faces == null) return;
 
-        var registry = RcDataTableManager.FaceSkinRegistry;
-        var fallback = registry != null ? registry.GetFaceData(RcFaceSkinType.Default) : null;
+        var table = RcDataTableManager.Instance != null ? RcDataTableManager.ColorMaterialTable : null;
+        if (table == null) return;
 
         int count = Mathf.Min(RcDiceDirectionTypeExt.Count, Mathf.Min(faceToSlot.Length, faces.Length));
         for (int i = 0; i < count; i++)
@@ -28,16 +24,9 @@ public static class RcDiceSkinApplier
             var color = faces[i];
             if (color == RcColorType.None) continue;
 
-            if (TryGetFaceMaterial(skin, color, out var mat) ||
-                (fallback != skin && TryGetFaceMaterial(fallback, color, out mat)))
+            if (table.TryGetFaceMaterial(color, out var mat))
                 mats[slot] = mat;
         }
-    }
-
-    private static bool TryGetFaceMaterial(RcFaceSkinDataTable skin, RcColorType color, out Material mat)
-    {
-        mat = null;
-        return skin != null && skin.TryGetFaceMaterial(color, out mat);
     }
 
 #if UNITY_EDITOR

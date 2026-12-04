@@ -13,13 +13,13 @@ Shader "Rolice/NeonDice"
         _GlowSoftness ("Glow Softness", Range(0.01, 0.5)) = 0.2
         _FaceHalfSize ("Face Half Size", Range(0.01, 2)) = 0.5
 
-        [Header(Face Pattern)]
-        _FillPattern ("Fill Pattern (0:Edge, 1:Solid, 2:Circle, 3:Square)", Float) = 0
-        _HoleSize ("Hole Size", Range(0.05, 0.48)) = 0.25
-        _HoleSoftness ("Hole Softness", Range(0.005, 0.2)) = 0.02
-
         [Header(Light Bleed)]
         _LightBleedStrength ("Light Bleed Strength", Range(0, 3)) = 1.5
+
+        [Header(Sticker)]
+        [NoScaleOffset] _StickerTex ("Sticker Texture", 2D) = "black" {}
+        _StickerScale ("Sticker Scale", Range(0.1, 1)) = 0.6
+        _StickerOn ("Sticker On", Float) = 0
 
         [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
@@ -84,13 +84,15 @@ Shader "Rolice/NeonDice"
                 half _GlowWidth;
                 half _GlowSoftness;
                 half _FaceHalfSize;
-                half _FillPattern;
-                half _HoleSize;
-                half _HoleSoftness;
                 half _LightBleedStrength;
+                half _StickerScale;
+                half _StickerOn;
                 float _ReflectionFadeFloorY;
                 float _ReflectionFadeDist;
             CBUFFER_END
+
+            TEXTURE2D(_StickerTex);
+            SAMPLER(sampler_StickerTex);
 
             Varyings vert(Attributes input)
             {
@@ -152,44 +154,22 @@ Shader "Rolice/NeonDice"
 
                 // === 면 글로우 / 패턴 ===
                 // 오브젝트 스페이스 좌표 + 노멀 방향으로 면 UV 결정
-                // 큐브: -0.5~0.5 범위, 노멀 방향에 수직인 두 축을 사용
+                // (-Z 앞면 → +Y 윗면 → +X 오른면 → -Z 앞면) 및 반대편 (+Z → -Y → -X → +Z) 3면 순환 대칭, 좌우 반전 없음.
                 float3 absNorm = abs(input.normalOS);
                 float2 rawCoords;
                 if (absNorm.x > absNorm.y && absNorm.x > absNorm.z)
-                    rawCoords = input.positionOS.yz;
+                    rawCoords = float2(input.positionOS.y, (input.normalOS.x >= 0.0 ? -1.0 : 1.0) * input.positionOS.z);
                 else if (absNorm.y > absNorm.z)
-                    rawCoords = input.positionOS.xz;
+                    rawCoords = float2(-input.positionOS.z, (input.normalOS.y >= 0.0 ? 1.0 : -1.0) * input.positionOS.x);
                 else
-                    rawCoords = input.positionOS.xy;
+                    rawCoords = float2(input.positionOS.x, (input.normalOS.z >= 0.0 ? -1.0 : 1.0) * input.positionOS.y);
 
                 float2 faceUV = saturate(rawCoords / (_FaceHalfSize * 2.0) + 0.5);
                 float2 centeredUV = faceUV - 0.5;
 
-                half glowMask = 0.0;
-                if (_FillPattern < 0.5)
-                {
-                    // 0: 기존 테두리 글로우
-                    float2 edgeDist = min(faceUV, 1.0 - faceUV);
-                    float minEdgeDist = min(edgeDist.x, edgeDist.y);
-                    glowMask = 1.0 - smoothstep(_GlowWidth, _GlowWidth + _GlowSoftness, minEdgeDist);
-                }
-                else if (_FillPattern < 1.5)
-                {
-                    // 1: Skin_1 (모든 면 전체 색상 채움)
-                    glowMask = 1.0;
-                }
-                else if (_FillPattern < 2.5)
-                {
-                    // 2: Skin_2 (가운데 원형으로 비움 -> 어두운 바탕색 노출)
-                    float dist = length(centeredUV);
-                    glowMask = smoothstep(_HoleSize, _HoleSize + _HoleSoftness, dist);
-                }
-                else
-                {
-                    // 3: Skin_3 (가운데 사각형으로 비움 -> 어두운 바탕색 노출)
-                    float dist = max(abs(centeredUV.x), abs(centeredUV.y));
-                    glowMask = smoothstep(_HoleSize, _HoleSize + _HoleSoftness, dist);
-                }
+                float2 edgeDist = min(faceUV, 1.0 - faceUV);
+                float minEdgeDist = min(edgeDist.x, edgeDist.y);
+                half glowMask = 1.0 - smoothstep(_GlowWidth, _GlowWidth + _GlowSoftness, minEdgeDist);
 
                 half3 faceGlow = _GlowColor.rgb * glowMask * _GlowIntensity;
 
@@ -210,6 +190,19 @@ Shader "Rolice/NeonDice"
                 }
 
                 half3 finalColor = baseLight * alpha + faceGlow * glowFade;
+
+                // === 스티커 오버레이 (원본 색 그대로 Unlit 덮어쓰기) ===
+                if (_StickerOn > 0.5)
+                {
+                    float stickerScale = max(_StickerScale, 0.001);
+                    float2 stickerUV = centeredUV / stickerScale + 0.5;
+                    if (stickerUV.x >= 0.0 && stickerUV.x <= 1.0 && stickerUV.y >= 0.0 && stickerUV.y <= 1.0)
+                    {
+                        half4 sticker = SAMPLE_TEXTURE2D(_StickerTex, sampler_StickerTex, stickerUV);
+                        finalColor = lerp(finalColor, sticker.rgb * alpha, sticker.a);
+                    }
+                }
+
                 return half4(finalColor, alpha);
             }
             ENDHLSL

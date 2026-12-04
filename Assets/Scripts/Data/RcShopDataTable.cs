@@ -26,7 +26,7 @@ public struct RcShopRow
 
 /// <summary>
 /// 상점 카탈로그 테이블. ItemId → RcShopRow.
-/// 탭별 목록의 주도권을 가지며, 비주얼 정보는 각 DataTable(FaceSkin/EdgeSkin)에서 조회.
+/// 탭별 목록(Sticker / Currency)의 주도권을 가진다.
 /// </summary>
 [CreateAssetMenu(fileName = "NewShopDataTable", menuName = "Rolice/Shop Data Table")]
 public class RcShopDataTable : RcDataTableSO<RcShopRow>

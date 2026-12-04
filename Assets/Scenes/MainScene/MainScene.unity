@@ -940,6 +940,7 @@ GameObject:
   - component: {fileID: 893243771}
   - component: {fileID: 893243770}
   - component: {fileID: 893243769}
+  - component: {fileID: 893243772}
   m_Layer: 0
   m_Name: DicePawn
   m_TagString: Untagged
@@ -1025,6 +1026,19 @@ MonoBehaviour:
   grayFadeDuration: 1
   flashIntensity: 3
   flashDuration: 0.5
+--- !u!114 &893243772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 893243766}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f36cb73f4b6245dcb0d49e73ffdc42ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Rolice.System.RcStickerComponent
+  targetRenderer: {fileID: 1085149298}
 --- !u!1 &951998180
 GameObject:
   m_ObjectHideFlags: 0

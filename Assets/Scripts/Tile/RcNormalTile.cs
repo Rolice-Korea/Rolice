@@ -20,7 +20,8 @@ public class RcNormalTile : RcTileBase
     private void ApplyColorMaterial()
     {
         if (tileRenderer == null) return;
-        var mat = RcDataTableManager.FaceSkinRegistry?.GetFaceData(RcSkinSystem.ActiveFaceSkinType)?.GetTileMaterial(color);
+        if (RcDataTableManager.Instance == null) return;
+        var mat = RcDataTableManager.ColorMaterialTable?.GetTileMaterial(color);
         if (mat != null)
             tileRenderer.material = mat;
     }
@@ -41,8 +42,7 @@ public class RcNormalTile : RcTileBase
 
             if (RcDataTableManager.Instance != null)
             {
-                var faceData = RcDataTableManager.FaceSkinRegistry.GetFaceData(RcSkinSystem.ActiveFaceSkinType);
-                var fxPrefab = faceData?.GetMatchEffect(color);
+                var fxPrefab = RcDataTableManager.ColorMaterialTable?.GetMatchEffect(color);
                 if (fxPrefab != null)
                 {
                     Instantiate(fxPrefab, transform.position, Quaternion.identity);

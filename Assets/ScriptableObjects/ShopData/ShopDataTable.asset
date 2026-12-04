@@ -13,46 +13,56 @@ MonoBehaviour:
   m_Name: ShopDataTable
   m_EditorClassIdentifier: Assembly-CSharp::RcShopDataTable
   rows:
-  - ItemId: 20005
+  - ItemId: 40001
     ItemType: 0
     RequiredStars: 0
-    CostType: 0
-    CostValue: 0
+    CostType: 2
+    CostValue: 10000
     Effect:
-      rid: 2
-  - ItemId: 20006
+      rid: 7
+  - ItemId: 40002
     ItemType: 0
     RequiredStars: 0
-    CostType: 0
-    CostValue: 0
+    CostType: 2
+    CostValue: 10000
     Effect:
-      rid: 3
-  - ItemId: 20007
+      rid: 8
+  - ItemId: 40003
     ItemType: 0
     RequiredStars: 0
-    CostType: 1
-    CostValue: 50
+    CostType: 2
+    CostValue: 10000
     Effect:
-      rid: 4
-  - ItemId: 30000
-    ItemType: 1
+      rid: 9
+  - ItemId: 40004
+    ItemType: 0
     RequiredStars: 0
-    CostType: 0
-    CostValue: 0
+    CostType: 2
+    CostValue: 10000
     Effect:
-      rid: 6
+      rid: 10
+  - ItemId: 40005
+    ItemType: 0
+    RequiredStars: 0
+    CostType: 2
+    CostValue: 10000
+    Effect:
+      rid: 11
   references:
     version: 2
     RefIds:
-    - rid: 2
+    - rid: 7
       type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
       data:
-    - rid: 3
+    - rid: 8
       type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
       data:
-    - rid: 4
+    - rid: 9
       type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
       data:
-    - rid: 6
+    - rid: 10
+      type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
+      data:
+    - rid: 11
       type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
       data:

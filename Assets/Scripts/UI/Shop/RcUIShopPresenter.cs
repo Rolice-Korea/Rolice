@@ -11,12 +11,13 @@ using UnityEngine;
 namespace Rolice.UI
 {
     /// <summary>
-    /// 메인 상점 UI 프레젠터 (Face/Edge 코스메틱 전용).
-    /// 별(Star) 시스템 제거에 따라 모든 아이템은 해금 게이트 없이 결제 비용(Free 또는 Gem)만으로 구매한다.
+    /// 메인 상점 UI 프레젠터 (Sticker / Currency 전용).
     /// </summary>
     public class RcUIShopPresenter : RcUIPresenter<RcUIShopPanel>
     {
-        private RcShopTabType currentTab    = RcShopTabType.Face;
+        private static readonly Color CurrencyFallbackColor = new(1f, 0.84f, 0f, 1f);
+
+        private RcShopTabType currentTab    = RcShopTabType.Sticker;
         private int           selectedIndex = -1;
         private RcShopRow?    selectedRow;
 
@@ -105,22 +106,24 @@ namespace Rolice.UI
         {
             switch (row.ItemType)
             {
-                case RcItemType.FaceSkin:
+                case RcItemType.Sticker:
                 {
-                    var table = RcDataTableManager.FaceSkinRegistry?.GetByItemId(row.ItemId);
-                    var icon  = table != null ? table.IconSprite : null;
-                    var color = RcSkinPreviewColor.FromFaceSkin(table, Color.white);
-                    var name  = table != null ? table.SkinType.ToString() : row.ItemId.ToString();
-                    return new ItemVisual { Color = color, Icon = icon, Name = name };
+                    var table = RcDataTableManager.StickerTable;
+                    if (table != null && table.TryFind(row.ItemId, out var sticker))
+                    {
+                        var name = !string.IsNullOrEmpty(sticker.Name) ? sticker.Name : row.ItemId.ToString();
+                        return new ItemVisual { Color = Color.white, Icon = sticker.Icon, Name = name };
+                    }
+                    return new ItemVisual { Color = Color.white, Icon = null, Name = row.ItemId.ToString() };
                 }
-                case RcItemType.EdgeSkin:
+                case RcItemType.Currency:
                 {
-                    var rowData = RcDataTableManager.EdgeSkinDataTable?.GetByItemId(row.ItemId);
-                    var icon    = rowData.HasValue ? rowData.Value.IconSprite : null;
-                    var edgeMat = rowData.HasValue ? rowData.Value.EdgeMaterial : null;
-                    var color   = RcSkinPreviewColor.FromEdgeMaterial(edgeMat, Color.gray);
-                    var name    = rowData.HasValue ? rowData.Value.SkinType.ToString() : row.ItemId.ToString();
-                    return new ItemVisual { Color = color, Icon = icon, Name = name };
+                    if (row.Effect is RcAddCurrencyEffect currencyEffect)
+                    {
+                        string name = $"{currencyEffect.CurrencyId} +{currencyEffect.Amount:N0}";
+                        return new ItemVisual { Color = CurrencyFallbackColor, Icon = null, Name = name };
+                    }
+                    return new ItemVisual { Color = CurrencyFallbackColor, Icon = null, Name = row.ItemId.ToString() };
                 }
                 default:
                     return new ItemVisual { Color = Color.white, Icon = null, Name = row.ItemId.ToString() };
@@ -187,21 +190,10 @@ namespace Rolice.UI
             var cube = RcLobbyCube.Instance;
             if (cube == null) return;
 
-            switch (row.ItemType)
-            {
-                case RcItemType.FaceSkin:
-                {
-                    var table = RcDataTableManager.FaceSkinRegistry?.GetByItemId(row.ItemId);
-                    if (table != null) cube.PreviewFaceSkin(table);
-                    break;
-                }
-                case RcItemType.EdgeSkin:
-                {
-                    var rowData = RcDataTableManager.EdgeSkinDataTable?.GetByItemId(row.ItemId);
-                    if (rowData.HasValue) cube.PreviewEdgeSkin(rowData.Value.SkinType);
-                    break;
-                }
-            }
+            if (row.ItemType == RcItemType.Sticker)
+                cube.PreviewSticker(row.ItemId);
+            else
+                cube.RestoreActiveSkin();
         }
 
         private void HandleBuy() => HandleBuyAsync().Forget();
@@ -221,14 +213,14 @@ namespace Rolice.UI
             Panel.SetBuyButtonInteractable(false);
             try
             {
-                if (row.CostType == RcShopCostType.Gem)
+                if (TryResolveCostCurrency(row.CostType, out var currencyId))
                 {
                     bool success = await RcBackendServices.Economy
-                        .SpendAsync(RcCurrencyId.Gem, row.CostValue);
+                        .SpendAsync(currencyId, row.CostValue);
 
                     if (!success)
                     {
-                        Debug.Log($"[RcUIShop] 잔액 부족: Gem {row.CostValue}");
+                        Debug.Log($"[RcUIShop] 잔액 부족: {currencyId} {row.CostValue}");
                         Panel.SetSelectedItemPrice("잔액 부족");
                         Panel.SetBuyButtonInteractable(true);
                         return;
@@ -250,11 +242,27 @@ namespace Rolice.UI
 
         // ─── Helpers ────────────────────────────────────────────────────────
 
+        private static bool TryResolveCostCurrency(RcShopCostType costType, out RcCurrencyId currencyId)
+        {
+            switch (costType)
+            {
+                case RcShopCostType.Gem:
+                    currencyId = RcCurrencyId.Gem;
+                    return true;
+                case RcShopCostType.Gold:
+                    currencyId = RcCurrencyId.Gold;
+                    return true;
+                default:
+                    currencyId = default;
+                    return false;
+            }
+        }
+
         private static RcItemType TabToItemType(RcShopTabType tab) => tab switch
         {
-            RcShopTabType.Face => RcItemType.FaceSkin,
-            RcShopTabType.Edge => RcItemType.EdgeSkin,
-            _                  => RcItemType.FaceSkin,
+            RcShopTabType.Sticker  => RcItemType.Sticker,
+            RcShopTabType.Currency => RcItemType.Currency,
+            _                      => RcItemType.Sticker,
         };
 
         private static bool IsOwned(RcShopRow row)
@@ -262,9 +270,11 @@ namespace Rolice.UI
             && !row.Effect.IsRepurchasable
             && RcBackendServices.Economy.HasItem(row.ItemId.ToString());
 
-        private static string FormatCost(RcShopRow row)
-            => row.CostType == RcShopCostType.Free
-                ? "무료"
-                : $"{row.CostValue} 💎";
+        private static string FormatCost(RcShopRow row) => row.CostType switch
+        {
+            RcShopCostType.Free => "무료",
+            RcShopCostType.Gold => $"{row.CostValue:N0} G",
+            _                   => $"{row.CostValue} 💎",
+        };
     }
 }

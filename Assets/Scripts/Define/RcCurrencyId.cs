@@ -5,6 +5,7 @@ namespace Rolice.Define
         Star  = 0,
         Heart = 1,
         Gem   = 2,
+        Gold  = 3,
     }
 
     public static class RcCurrencyIdExtensions

@@ -109,10 +109,10 @@ public class RcDiceIconWidget : MonoBehaviour
         var bottomColor = dicePawn.GetBottomColor();
         if (bottomColor == RcColorType.None) return;
 
-        var registry = RcDataTableManager.FaceSkinRegistry;
-        if (registry == null) return;
-        var skin = registry.GetFaceData(RcSkinSystem.ActiveFaceSkinType);
-        var material = skin?.GetFaceMaterial(bottomColor);
+        if (RcDataTableManager.Instance == null) return;
+        var table = RcDataTableManager.ColorMaterialTable;
+        if (table == null) return;
+        var material = table.GetFaceMaterial(bottomColor);
         if (material == null) return;
 
         Color glowColor = material.GetColor(ShaderGlowColor);

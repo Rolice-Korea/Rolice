@@ -93,10 +93,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Rolice.UI.RcUICommonTabList
   tabEntries:
-  - label: Face
+  - label: Sticker
     tabButton: {fileID: 624554353517661082}
     targetContent: {fileID: 0}
-  - label: Edge
+  - label: Currency
     tabButton: {fileID: 7211531660931397708}
     targetContent: {fileID: 0}
   defaultTabIndex: 0
@@ -150,7 +150,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1374722995274179683, guid: 2473a3a985adbf448a67b7267ed19027, type: 3}
       propertyPath: m_Name
-      value: UI_EdgeTabButton
+      value: UI_CurrencyTabButton
       objectReference: {fileID: 0}
     - target: {fileID: 8500353334766819941, guid: 2473a3a985adbf448a67b7267ed19027, type: 3}
       propertyPath: m_Pivot.x
@@ -263,7 +263,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1374722995274179683, guid: 2473a3a985adbf448a67b7267ed19027, type: 3}
       propertyPath: m_Name
-      value: UI_FaceTabButton
+      value: UI_StickerTabButton
       objectReference: {fileID: 0}
     - target: {fileID: 8500353334766819941, guid: 2473a3a985adbf448a67b7267ed19027, type: 3}
       propertyPath: m_Pivot.x
