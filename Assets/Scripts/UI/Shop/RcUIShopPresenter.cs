@@ -4,8 +4,7 @@ using Cysharp.Threading.Tasks;
 using Engine.UI;
 using Rolice;
 using Rolice.Define;
-using Rolice.System.Backend;
-using Rolice.System.Economy;
+using Rolice.System;
 using UnityEngine;
 
 namespace Rolice.UI
@@ -98,7 +97,7 @@ namespace Rolice.UI
         private RcShopItemState ResolveState(RcShopRow row, int index)
         {
             if (index == selectedIndex) return RcShopItemState.Selected;
-            if (IsOwned(row))           return RcShopItemState.Owned;
+            if (RcShopSystem.IsOwned(row)) return RcShopItemState.Owned;
             return RcShopItemState.Normal;
         }
 
@@ -147,7 +146,7 @@ namespace Rolice.UI
             var row = selectedRow.Value;
             Panel.SetSelectedItemName(GetVisual(row).Name);
 
-            if (IsOwned(row))
+            if (RcShopSystem.IsOwned(row))
             {
                 Panel.SetSelectedItemPrice("보유 중");
                 Panel.SetBuyButtonInteractable(false);
@@ -208,27 +207,19 @@ namespace Rolice.UI
 
             var row = selectedRow.Value;
 
-            if (IsOwned(row)) return;
+            if (RcShopSystem.IsOwned(row)) return;
 
             Panel.SetBuyButtonInteractable(false);
             try
             {
-                if (TryResolveCostCurrency(row.CostType, out var currencyId))
+                var result = await RcShopSystem.BuyAsync(row);
+                if (result == RcShopBuyCheck.NotEnoughCurrency)
                 {
-                    bool success = await RcBackendServices.Economy
-                        .SpendAsync(currencyId, row.CostValue);
-
-                    if (!success)
-                    {
-                        Debug.Log($"[RcUIShop] 잔액 부족: {currencyId} {row.CostValue}");
-                        Panel.SetSelectedItemPrice("잔액 부족");
-                        Panel.SetBuyButtonInteractable(true);
-                        return;
-                    }
+                    Panel.SetSelectedItemPrice("잔액 부족");
+                    Panel.SetBuyButtonInteractable(true);
+                    return;
                 }
 
-                await row.Effect.ApplyAsync(row.ItemId);
-                Debug.Log($"[RcUIShop] 구매 완료: {row.ItemId}");
                 RefreshView();
             }
             catch (Exception e)
@@ -242,33 +233,12 @@ namespace Rolice.UI
 
         // ─── Helpers ────────────────────────────────────────────────────────
 
-        private static bool TryResolveCostCurrency(RcShopCostType costType, out RcCurrencyId currencyId)
-        {
-            switch (costType)
-            {
-                case RcShopCostType.Gem:
-                    currencyId = RcCurrencyId.Gem;
-                    return true;
-                case RcShopCostType.Gold:
-                    currencyId = RcCurrencyId.Gold;
-                    return true;
-                default:
-                    currencyId = default;
-                    return false;
-            }
-        }
-
         private static RcItemType TabToItemType(RcShopTabType tab) => tab switch
         {
             RcShopTabType.Sticker  => RcItemType.Sticker,
             RcShopTabType.Currency => RcItemType.Currency,
             _                      => RcItemType.Sticker,
         };
-
-        private static bool IsOwned(RcShopRow row)
-            => row.Effect != null
-            && !row.Effect.IsRepurchasable
-            && RcBackendServices.Economy.HasItem(row.ItemId.ToString());
 
         private static string FormatCost(RcShopRow row) => row.CostType switch
         {

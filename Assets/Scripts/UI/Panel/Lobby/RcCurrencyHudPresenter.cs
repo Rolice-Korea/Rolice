@@ -36,8 +36,8 @@ namespace Rolice.UI
             if (Panel.GoldWidget != null)  Panel.GoldWidget.SetAmount(state.GetCurrency(RcCurrencyId.Gold.ToKey()));
         }
 
-        private void OnHeartClicked() => RcUIManager.Instance.Open<RcHeartShopPanel>();
-        private void OnGemClicked()   => RcUIManager.Instance.Open<RcGemShopPanel>();
+        private void OnHeartClicked() => RcUIManager.Instance.Open<RcUIShopHeartPanel>();
+        private void OnGemClicked()   => RcUIManager.Instance.Open<RcUIShopGemPanel>();
         private void OnGoldClicked()  => RcUIManager.Instance.OpenShopPanel();
     }
 }

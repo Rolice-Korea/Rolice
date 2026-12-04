@@ -56,7 +56,7 @@ namespace Rolice.UI
             if (!heartSpent)
             {
                 Panel.Close();
-                RcUIManager.Instance.Open<RcHeartShopPanel>();
+                RcUIManager.Instance.Open<RcUIShopHeartPanel>();
                 _isSyncing = false;
                 return;
             }

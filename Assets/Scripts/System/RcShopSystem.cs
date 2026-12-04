@@ -1,0 +1,131 @@
+using Cysharp.Threading.Tasks;
+using Rolice.Define;
+using Rolice.System.Backend;
+using Rolice.System.Economy;
+using UnityEngine;
+
+namespace Rolice.System
+{
+    /// <summary>코스메틱 구매 검증 결과.</summary>
+    public enum RcShopBuyCheck
+    {
+        Ok,
+        NoEffect,
+        Owned,
+        NotEnoughCurrency,
+    }
+
+    /// <summary>하트 충전 검증 결과.</summary>
+    public enum RcHeartRefillCheck
+    {
+        Ok,
+        Full,
+        NotEnoughGem,
+    }
+
+    /// <summary>
+    /// 상점 구매 로직을 전담하는 정적 시스템.
+    /// 검증(CanXxx)과 처리(XxxAsync)를 분리하고, 처리는 시작할 때 검증을 다시 거친다.
+    /// 재화·보유 아이템은 IEconomyService, 하트는 RcHeartManager 가 보관한다.
+    /// UI 문구와 중복 클릭 방지는 Presenter 가 담당한다.
+    /// </summary>
+    public static class RcShopSystem
+    {
+        // ─── 코스메틱 구매 ──────────────────────────────────────────────────
+
+        /// <summary>재구매 불가 아이템을 이미 보유 중인지.</summary>
+        public static bool IsOwned(RcShopRow row)
+            => row.Effect != null
+            && !row.Effect.IsRepurchasable
+            && RcBackendServices.Economy.HasItem(row.ItemId.ToString());
+
+        public static RcShopBuyCheck CanBuy(RcShopRow row)
+        {
+            if (row.Effect == null) return RcShopBuyCheck.NoEffect;
+            if (IsOwned(row))       return RcShopBuyCheck.Owned;
+
+            if (TryResolveCostCurrency(row.CostType, out var currencyId)
+                && RcBackendServices.Economy.GetBalance(currencyId) < row.CostValue)
+                return RcShopBuyCheck.NotEnoughCurrency;
+
+            return RcShopBuyCheck.Ok;
+        }
+
+        /// <summary>재화 차감(Free면 생략) 후 Effect를 발동한다. 예외는 호출부가 처리.</summary>
+        public static async UniTask<RcShopBuyCheck> BuyAsync(RcShopRow row)
+        {
+            var check = CanBuy(row);
+            if (check != RcShopBuyCheck.Ok) return check;
+
+            if (TryResolveCostCurrency(row.CostType, out var currencyId))
+            {
+                bool spent = await RcBackendServices.Economy.SpendAsync(currencyId, row.CostValue);
+                if (!spent)
+                {
+                    Debug.Log($"[RcShopSystem] 잔액 부족: {currencyId} {row.CostValue}");
+                    return RcShopBuyCheck.NotEnoughCurrency;
+                }
+            }
+
+            await row.Effect.ApplyAsync(row.ItemId);
+            Debug.Log($"[RcShopSystem] 구매 완료: {row.ItemId}");
+            return RcShopBuyCheck.Ok;
+        }
+
+        // ─── 하트 충전 ──────────────────────────────────────────────────────
+
+        public static RcHeartRefillCheck CanRefillHeart(int gemCost)
+        {
+            if (RcHeartManager.Instance.IsFull) return RcHeartRefillCheck.Full;
+            if (RcBackendServices.Economy.GetBalance(RcCurrencyId.Gem) < gemCost)
+                return RcHeartRefillCheck.NotEnoughGem;
+            return RcHeartRefillCheck.Ok;
+        }
+
+        /// <summary>잼을 차감하고 하트 1개를 충전한다. 실제 추가된 개수를 반환. 예외는 호출부가 처리.</summary>
+        public static async UniTask<int> RefillHeartAsync(int gemCost)
+        {
+            if (CanRefillHeart(gemCost) != RcHeartRefillCheck.Ok) return 0;
+
+            bool spent = await RcBackendServices.Economy.SpendAsync(RcCurrencyId.Gem, gemCost);
+            if (!spent)
+            {
+                Debug.Log("[RcShopSystem] 잼 부족");
+                return 0;
+            }
+
+            int added = await RcHeartManager.Instance.RefillAsync(1);
+
+            // 가득 차서 하트가 들어가지 못한 경우 잼 환불 (경합 방어)
+            if (added <= 0)
+            {
+                await RcBackendServices.Economy.AddAsync(RcCurrencyId.Gem, gemCost);
+                Debug.LogWarning("[RcShopSystem] 충전 실패(가득 참) → 잼 환불");
+            }
+            else
+            {
+                Debug.Log($"[RcShopSystem] 충전 완료: +{added}");
+            }
+
+            return added;
+        }
+
+        // ─── Helpers ────────────────────────────────────────────────────────
+
+        private static bool TryResolveCostCurrency(RcShopCostType costType, out RcCurrencyId currencyId)
+        {
+            switch (costType)
+            {
+                case RcShopCostType.Gem:
+                    currencyId = RcCurrencyId.Gem;
+                    return true;
+                case RcShopCostType.Gold:
+                    currencyId = RcCurrencyId.Gold;
+                    return true;
+                default:
+                    currencyId = default;
+                    return false;
+            }
+        }
+    }
+}

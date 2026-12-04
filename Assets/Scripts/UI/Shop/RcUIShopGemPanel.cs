@@ -9,9 +9,9 @@ namespace Rolice.UI
     /// 잼 구매 팝업.
     ///   상단: 광고 시청 → 잼 +1 (하루 1회, RcAdRewardService — 실동작)
     ///   하단: IAP 잼 팩 (결제 인프라 미구현 → "준비 중" 비활성 placeholder)
-    /// HUD 잼 위젯 클릭 시 진입. 뷰만 담당하고 로직은 RcGemShopPresenter가 처리한다.
+    /// HUD 잼 위젯 클릭 시 진입. 뷰만 담당하고 로직은 RcUIShopGemPresenter가 처리한다.
     /// </summary>
-    public class RcGemShopPanel : RcUIPanel
+    public class RcUIShopGemPanel : RcUIPanel
     {
         [Header("Buttons")]
         [SerializeField] private RcButton closeButton;
@@ -28,7 +28,7 @@ namespace Rolice.UI
         public event Action OnCloseClicked;
         public event Action OnAdClicked;
 
-        private RcGemShopPresenter presenter;
+        private RcUIShopGemPresenter presenter;
 
         protected override void Awake()
         {
@@ -43,7 +43,7 @@ namespace Rolice.UI
 
         protected override void OnOpen()
         {
-            presenter = new RcGemShopPresenter();
+            presenter = new RcUIShopGemPresenter();
             presenter.Bind(this);
         }
 

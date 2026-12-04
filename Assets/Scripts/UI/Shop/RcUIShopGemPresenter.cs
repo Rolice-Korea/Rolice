@@ -13,7 +13,7 @@ namespace Rolice.UI
     /// 잼 구매 팝업 프레젠터.
     /// 광고 보상은 RcAdRewardService(하루 1회)에 위임한다. IAP는 인프라 미구현(뷰에서 비활성).
     /// </summary>
-    public class RcGemShopPresenter : RcUIPresenter<RcGemShopPanel>
+    public class RcUIShopGemPresenter : RcUIPresenter<RcUIShopGemPanel>
     {
         private bool processing;
 
@@ -83,7 +83,7 @@ namespace Rolice.UI
             }
             catch (Exception e)
             {
-                Debug.LogError($"[RcGemShop] 광고 보상 실패: {e.Message}");
+                Debug.LogError($"[RcUIShopGem] 광고 보상 실패: {e.Message}");
                 Panel.SetAdStatusText("오류가 발생했습니다");
             }
             finally

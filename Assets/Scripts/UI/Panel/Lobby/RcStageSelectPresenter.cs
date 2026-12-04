@@ -74,7 +74,7 @@ namespace Rolice.UI
 
             if (!heartSpent)
             {
-                RcUIManager.Instance.Open<RcHeartShopPanel>();
+                RcUIManager.Instance.Open<RcUIShopHeartPanel>();
                 isStarting = false;
                 return;
             }

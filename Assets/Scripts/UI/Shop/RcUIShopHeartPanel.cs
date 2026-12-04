@@ -7,9 +7,9 @@ namespace Rolice.UI
 {
     /// <summary>
     /// 하트 충전 팝업 (잼 소모 → 하트).
-    /// HUD 하트 위젯 클릭 시 진입. 뷰만 담당하고 로직은 RcHeartShopPresenter가 처리한다.
+    /// HUD 하트 위젯 클릭 시 진입. 뷰만 담당하고 로직은 RcUIShopHeartPresenter가 처리한다.
     /// </summary>
-    public class RcHeartShopPanel : RcUIPanel
+    public class RcUIShopHeartPanel : RcUIPanel
     {
         [Header("Buttons")]
         [SerializeField] private RcButton closeButton;
@@ -28,7 +28,7 @@ namespace Rolice.UI
         public event Action OnCloseClicked;
         public event Action OnRefillClicked;
 
-        private RcHeartShopPresenter presenter;
+        private RcUIShopHeartPresenter presenter;
 
         protected override void Awake()
         {
@@ -39,7 +39,7 @@ namespace Rolice.UI
 
         protected override void OnOpen()
         {
-            presenter = new RcHeartShopPresenter();
+            presenter = new RcUIShopHeartPresenter();
             presenter.Bind(this);
         }
 
