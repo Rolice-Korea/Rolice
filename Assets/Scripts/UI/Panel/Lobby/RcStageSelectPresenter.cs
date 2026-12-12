@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Engine.UI;
 using Rolice.System;
@@ -8,6 +9,7 @@ namespace Rolice.UI
     {
         private static readonly int[] GridSizes = { 4, 5, 6 };
 
+        private readonly List<RcStageSelectPanel.StageItemData> itemBuffer = new(GridSizes.Length);
         private bool isStarting;
 
         protected override void OnInitialize()
@@ -23,37 +25,20 @@ namespace Rolice.UI
 
         public void RefreshGridSizeList()
         {
-            if (GridSizes.Length == Panel.ItemCount)
-            {
-                Panel.RefreshVisibleData();
-                return;
-            }
-
-            Panel.SetupVirtualCarousel(GridSizes.Length, GetGridSizeItemData);
-            Panel.FocusIndex(GetInitialFocusIndex());
-            Panel.PlayEntryAnimation();
-        }
-
-        private RcStageSelectPanel.StageItemData GetGridSizeItemData(int index)
-        {
-            int size = GridSizes[index];
-            return new RcStageSelectPanel.StageItemData
-            {
-                GridSize = size,
-                Label    = $"{size}x{size}",
-                State    = RcStageState.Unlocked,
-            };
-        }
-
-        private int GetInitialFocusIndex()
-        {
-            int currentSize = RcGameContext.SelectedGridSize;
+            itemBuffer.Clear();
             for (int i = 0; i < GridSizes.Length; i++)
             {
-                if (GridSizes[i] == currentSize)
-                    return i;
+                int size = GridSizes[i];
+                itemBuffer.Add(new RcStageSelectPanel.StageItemData
+                {
+                    GridSize = size,
+                    Label    = $"{size}x{size}",
+                    State    = RcStageState.Unlocked,
+                });
             }
-            return 0;
+
+            Panel.SetupItems(itemBuffer);
+            Panel.PlayEntryAnimation();
         }
 
         private void HandleGridSizeSelected(int gridSize)
