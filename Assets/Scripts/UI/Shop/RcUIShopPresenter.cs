@@ -73,8 +73,9 @@ namespace Rolice.UI
             {
                 var row    = currentRows[index];
                 var visual = GetVisual(row);
+                ResolveSlotPriceDisplay(row, out string priceLabel, out RcShopCostType? costIconType);
 
-                widget.Setup(index, visual.Color, visual.Icon, FormatCost(row), HandleItemSelected);
+                widget.Setup(index, visual.Color, visual.Icon, priceLabel, costIconType, HandleItemSelected);
                 widget.SetState(ResolveState(row, index));
             });
 
@@ -240,11 +241,37 @@ namespace Rolice.UI
             _                      => RcItemType.Sticker,
         };
 
+        private static void ResolveSlotPriceDisplay(
+            RcShopRow row,
+            out string label,
+            out RcShopCostType? costIconType)
+        {
+            if (RcShopSystem.IsOwned(row))
+            {
+                label        = "Owned";
+                costIconType = null;
+                return;
+            }
+
+            switch (row.CostType)
+            {
+                case RcShopCostType.Gold:
+                case RcShopCostType.Gem:
+                    label        = $"{row.CostValue:N0}";
+                    costIconType = row.CostType;
+                    break;
+                default:
+                    label        = "Free";
+                    costIconType = null;
+                    break;
+            }
+        }
+
         private static string FormatCost(RcShopRow row) => row.CostType switch
         {
-            RcShopCostType.Free => "무료",
+            RcShopCostType.Free => "Free",
             RcShopCostType.Gold => $"{row.CostValue:N0} G",
-            _                   => $"{row.CostValue} 💎",
+            _                   => $"{row.CostValue:N0} Gem",
         };
     }
 }

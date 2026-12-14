@@ -1,5 +1,6 @@
 using System;
 using Engine.UI;
+using Rolice;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,15 +21,23 @@ namespace Rolice.UI
     }
 
     /// <summary>
-    /// 상점 UI에서 개별 판매 아이템을 표시하는 슬롯 위젯.
+    /// 상점 UI에서 개별 판매 아이템과 하단 가격(재화 아이콘 + 금액)을 표시하는 슬롯 위젯.
     /// </summary>
     public class RcUIShopItem : RcUIWidget
     {
+        private static readonly Color PriceActiveColor = Color.white;
+        private static readonly Color PriceOwnedColor  = new(0.65f, 0.65f, 0.65f, 1f);
+
         [Header("UI References")]
         [SerializeField] private RcButton button;
-        [SerializeField] private Image skinImage;
+        [SerializeField] private Image    skinImage;
+        [SerializeField] private Image    currencyIconImage;
         [SerializeField] private TMP_Text priceText;
-        
+
+        [Header("Currency Icons")]
+        [SerializeField] private Sprite goldIconSprite;
+        [SerializeField] private Sprite gemIconSprite;
+
         [Header("State")]
         [SerializeField] private RcUIStateMachine stateMachine;
 
@@ -47,11 +56,17 @@ namespace Rolice.UI
         {
             if (button != null)
                 button.OnClick -= HandleClick;
-            
+
             onClicked = null;
         }
 
-        public void Setup(int index, Color previewColor, Sprite iconSprite, string price, Action<int> callback)
+        public void Setup(
+            int index,
+            Color previewColor,
+            Sprite iconSprite,
+            string price,
+            RcShopCostType? costIconType,
+            Action<int> callback)
         {
             itemIndex = index;
             onClicked = callback;
@@ -61,28 +76,48 @@ namespace Rolice.UI
                 if (iconSprite != null)
                 {
                     skinImage.sprite = iconSprite;
-                    skinImage.color = Color.white;
+                    skinImage.color  = Color.white;
                 }
                 else
                 {
                     skinImage.sprite = null;
-                    skinImage.color = previewColor;
+                    skinImage.color  = previewColor;
+                }
+            }
+
+            if (currencyIconImage != null)
+            {
+                Sprite costSprite = costIconType switch
+                {
+                    RcShopCostType.Gold => goldIconSprite,
+                    RcShopCostType.Gem  => gemIconSprite,
+                    _                   => null,
+                };
+
+                bool showIcon = costSprite != null;
+                currencyIconImage.gameObject.SetActive(showIcon);
+                if (showIcon)
+                {
+                    currencyIconImage.sprite = costSprite;
+                    currencyIconImage.color  = Color.white;
                 }
             }
 
             if (priceText != null)
+            {
                 priceText.text = price;
+                if (priceText.transform.parent is RectTransform priceRowRect)
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(priceRowRect);
+            }
         }
 
-        /// <summary>
-        /// 아이템의 시각적 상태를 설정한다.
-        /// 보유/잠금 슬롯도 선택은 가능하다 — 우측 정보 패널에서 "보유 중"·"★N 필요"를 보여주기 위함.
-        /// 실제 구매 가능 여부(Buy 버튼)는 presenter가 별도로 게이팅한다.
-        /// </summary>
         public void SetState(RcShopItemState state)
         {
             if (stateMachine != null)
                 stateMachine.SetState(state.ToString());
+
+            if (priceText != null)
+                priceText.color = state == RcShopItemState.Owned ? PriceOwnedColor : PriceActiveColor;
         }
 
         private void HandleClick()
