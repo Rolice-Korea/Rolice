@@ -54,5 +54,6 @@ namespace Rolice
         Free = 0,
         Gem  = 1,
         Gold = 2,
+        Ad   = 3,
     }
 }

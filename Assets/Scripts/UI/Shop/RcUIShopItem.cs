@@ -1,6 +1,7 @@
 using System;
 using Engine.UI;
 using Rolice;
+using Rolice.Define;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,7 +22,7 @@ namespace Rolice.UI
     }
 
     /// <summary>
-    /// 상점 UI에서 개별 판매 아이템과 하단 가격(재화 아이콘 + 금액)을 표시하는 슬롯 위젯.
+    /// 상점 UI에서 개별 판매 아이템(아이콘 + 수량)과 하단 가격(재화 아이콘 + 금액)을 표시하는 슬롯 위젯.
     /// </summary>
     public class RcUIShopItem : RcUIWidget
     {
@@ -29,12 +30,15 @@ namespace Rolice.UI
         private static readonly Color PriceOwnedColor  = new(0.65f, 0.65f, 0.65f, 1f);
 
         [Header("UI References")]
-        [SerializeField] private RcButton button;
-        [SerializeField] private Image    skinImage;
-        [SerializeField] private Image    currencyIconImage;
-        [SerializeField] private TMP_Text priceText;
+        [SerializeField] private RcButton   button;
+        [SerializeField] private Image      skinImage;
+        [SerializeField] private GameObject quantityRoot;
+        [SerializeField] private TMP_Text   quantityText;
+        [SerializeField] private Image      currencyIconImage;
+        [SerializeField] private TMP_Text   priceText;
 
         [Header("Currency Icons")]
+        [SerializeField] private Sprite heartIconSprite;
         [SerializeField] private Sprite goldIconSprite;
         [SerializeField] private Sprite gemIconSprite;
 
@@ -42,6 +46,7 @@ namespace Rolice.UI
         [SerializeField] private RcUIStateMachine stateMachine;
 
         private int itemIndex;
+        private bool dimPrice;
         private Action<int> onClicked;
 
         public int ItemIndex => itemIndex;
@@ -64,12 +69,19 @@ namespace Rolice.UI
             int index,
             Color previewColor,
             Sprite iconSprite,
+            RcCurrencyId? productCurrencyId,
+            string quantityLabel,
             string price,
             RcShopCostType? costIconType,
+            bool isPriceDimmed,
             Action<int> callback)
         {
             itemIndex = index;
+            dimPrice  = isPriceDimmed;
             onClicked = callback;
+
+            if (iconSprite == null && productCurrencyId.HasValue)
+                iconSprite = GetCurrencySprite(productCurrencyId.Value);
 
             if (skinImage != null)
             {
@@ -84,6 +96,12 @@ namespace Rolice.UI
                     skinImage.color  = previewColor;
                 }
             }
+
+            bool hasQuantity = !string.IsNullOrEmpty(quantityLabel);
+            if (quantityRoot != null)
+                quantityRoot.SetActive(hasQuantity);
+            if (quantityText != null)
+                quantityText.text = hasQuantity ? quantityLabel : string.Empty;
 
             if (currencyIconImage != null)
             {
@@ -117,8 +135,16 @@ namespace Rolice.UI
                 stateMachine.SetState(state.ToString());
 
             if (priceText != null)
-                priceText.color = state == RcShopItemState.Owned ? PriceOwnedColor : PriceActiveColor;
+                priceText.color = (state == RcShopItemState.Owned || dimPrice) ? PriceOwnedColor : PriceActiveColor;
         }
+
+        private Sprite GetCurrencySprite(RcCurrencyId currencyId) => currencyId switch
+        {
+            RcCurrencyId.Heart => heartIconSprite,
+            RcCurrencyId.Gem   => gemIconSprite,
+            RcCurrencyId.Gold  => goldIconSprite,
+            _                  => null,
+        };
 
         private void HandleClick()
         {

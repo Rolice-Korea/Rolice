@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Cysharp.Threading.Tasks;
 using Engine.UI;
 using Rolice;
@@ -19,22 +20,29 @@ namespace Rolice.UI
         private RcShopTabType currentTab    = RcShopTabType.Sticker;
         private int           selectedIndex = -1;
         private RcShopRow?    selectedRow;
+        private bool          adCanClaim;
+        private bool          adStatusLoaded;
 
         private readonly List<RcShopRow> currentRows = new();
 
         private struct ItemVisual
         {
-            public Color  Color;
-            public Sprite Icon;
-            public string Name;
+            public Color         Color;
+            public Sprite        Icon;
+            public RcCurrencyId? ProductCurrency;
+            public string        QuantityLabel;
+            public string        Name;
         }
 
         protected override void OnInitialize()
         {
+            currentTab = Panel.InitialTab;
+
             Panel.OnCloseClicked += HandleClose;
             Panel.OnBuyClicked   += HandleBuy;
             Panel.OnTabChanged   += HandleTabChanged;
             RefreshView();
+            RefreshAdAvailabilityAsync().Forget();
 
             RcLobbyCube.Instance?.RestoreActiveSkin();
             RcLobbyCube.Instance?.SlideToPreview();
@@ -73,9 +81,18 @@ namespace Rolice.UI
             {
                 var row    = currentRows[index];
                 var visual = GetVisual(row);
-                ResolveSlotPriceDisplay(row, out string priceLabel, out RcShopCostType? costIconType);
+                ResolveSlotPriceDisplay(row, out string priceLabel, out RcShopCostType? costIconType, out bool dimPrice);
 
-                widget.Setup(index, visual.Color, visual.Icon, priceLabel, costIconType, HandleItemSelected);
+                widget.Setup(
+                    index,
+                    visual.Color,
+                    visual.Icon,
+                    visual.ProductCurrency,
+                    visual.QuantityLabel,
+                    priceLabel,
+                    costIconType,
+                    dimPrice,
+                    HandleItemSelected);
                 widget.SetState(ResolveState(row, index));
             });
 
@@ -91,6 +108,30 @@ namespace Rolice.UI
                 widget.SetState(ResolveState(currentRows[index], index));
             });
             UpdateSelectedDisplay();
+        }
+
+        private async UniTaskVoid RefreshAdAvailabilityAsync()
+        {
+            try
+            {
+                bool next = await RcAdRewardService.Instance.CanClaimAsync();
+                if (Panel == null) return;
+
+                bool changed = !adStatusLoaded || adCanClaim != next;
+                adStatusLoaded = true;
+                adCanClaim     = next;
+
+                if (changed && currentTab == RcShopTabType.Currency)
+                    RefreshView();
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[RcUIShop] 광고 가능 여부 조회 실패: {e.Message}");
+                adStatusLoaded = true;
+                adCanClaim     = false;
+                if (currentTab == RcShopTabType.Currency)
+                    RefreshView();
+            }
         }
 
         // ─── State / Visual ─────────────────────────────────────────────────
@@ -120,8 +161,16 @@ namespace Rolice.UI
                 {
                     if (row.Effect is RcAddCurrencyEffect currencyEffect)
                     {
-                        string name = $"{currencyEffect.CurrencyId} +{currencyEffect.Amount:N0}";
-                        return new ItemVisual { Color = CurrencyFallbackColor, Icon = null, Name = name };
+                        string qty  = $"x{currencyEffect.Amount:N0}";
+                        string name = $"{currencyEffect.CurrencyId} {qty}";
+                        return new ItemVisual
+                        {
+                            Color           = CurrencyFallbackColor,
+                            Icon            = null,
+                            ProductCurrency = currencyEffect.CurrencyId,
+                            QuantityLabel   = qty,
+                            Name            = name,
+                        };
                     }
                     return new ItemVisual { Color = CurrencyFallbackColor, Icon = null, Name = row.ItemId.ToString() };
                 }
@@ -149,8 +198,15 @@ namespace Rolice.UI
 
             if (RcShopSystem.IsOwned(row))
             {
-                Panel.SetSelectedItemPrice("보유 중");
+                Panel.SetSelectedItemPrice("Owned");
                 Panel.SetBuyButtonInteractable(false);
+                return;
+            }
+
+            if (row.CostType == RcShopCostType.Ad)
+            {
+                Panel.SetSelectedItemPrice(FormatAdPriceLabel());
+                Panel.SetBuyButtonInteractable(adStatusLoaded && adCanClaim && row.Effect != null);
                 return;
             }
 
@@ -214,14 +270,31 @@ namespace Rolice.UI
             try
             {
                 var result = await RcShopSystem.BuyAsync(row);
-                if (result == RcShopBuyCheck.NotEnoughCurrency)
+                switch (result)
                 {
-                    Panel.SetSelectedItemPrice("잔액 부족");
-                    Panel.SetBuyButtonInteractable(true);
-                    return;
+                    case RcShopBuyCheck.NotEnoughCurrency:
+                        Panel.SetSelectedItemPrice("Not Enough");
+                        Panel.SetBuyButtonInteractable(true);
+                        return;
+                    case RcShopBuyCheck.AdUnavailable:
+                        adStatusLoaded = true;
+                        adCanClaim     = false;
+                        RefreshView();
+                        return;
+                    case RcShopBuyCheck.AdFailed:
+                        Panel.SetSelectedItemPrice("AD Failed");
+                        Panel.SetBuyButtonInteractable(true);
+                        return;
+                }
+
+                if (row.CostType == RcShopCostType.Ad)
+                {
+                    adStatusLoaded = true;
+                    adCanClaim     = false;
                 }
 
                 RefreshView();
+                RefreshAdAvailabilityAsync().Forget();
             }
             catch (Exception e)
             {
@@ -241,15 +314,17 @@ namespace Rolice.UI
             _                      => RcItemType.Sticker,
         };
 
-        private static void ResolveSlotPriceDisplay(
+        private void ResolveSlotPriceDisplay(
             RcShopRow row,
             out string label,
-            out RcShopCostType? costIconType)
+            out RcShopCostType? costIconType,
+            out bool dimPrice)
         {
             if (RcShopSystem.IsOwned(row))
             {
                 label        = "Owned";
                 costIconType = null;
+                dimPrice     = true;
                 return;
             }
 
@@ -259,18 +334,36 @@ namespace Rolice.UI
                 case RcShopCostType.Gem:
                     label        = $"{row.CostValue:N0}";
                     costIconType = row.CostType;
+                    dimPrice     = false;
+                    break;
+                case RcShopCostType.Ad:
+                    label        = FormatAdPriceLabel();
+                    costIconType = null;
+                    dimPrice     = !adStatusLoaded || !adCanClaim;
                     break;
                 default:
                     label        = "Free";
                     costIconType = null;
+                    dimPrice     = false;
                     break;
             }
+        }
+
+        private string FormatAdPriceLabel()
+        {
+            if (!adStatusLoaded) return "...";
+            if (adCanClaim) return "View Ad";
+
+            DateTime nextResetUtc   = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(1), DateTimeKind.Utc);
+            DateTime nextResetLocal = nextResetUtc.ToLocalTime();
+            return $"Reset {nextResetLocal.ToString("HH:mm", CultureInfo.InvariantCulture)}";
         }
 
         private static string FormatCost(RcShopRow row) => row.CostType switch
         {
             RcShopCostType.Free => "Free",
             RcShopCostType.Gold => $"{row.CostValue:N0} G",
+            RcShopCostType.Ad   => "View Ad",
             _                   => $"{row.CostValue:N0} Gem",
         };
     }

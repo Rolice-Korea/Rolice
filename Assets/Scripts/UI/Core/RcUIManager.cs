@@ -148,7 +148,24 @@ namespace Engine.UI
 
         public void OpenShopPanel()
         {
-            this.Open<Rolice.UI.RcUIShopPanel>();
+            OpenShopPanel(Rolice.RcShopTabType.Sticker);
+        }
+
+        public void OpenShopPanel(Rolice.RcShopTabType initialTab)
+        {
+            var panel = GetOrCreatePanel<Rolice.UI.RcUIShopPanel>();
+            if (panel == null) return;
+
+            panel.SetInitialTab(initialTab);
+
+            if (panel.IsOpen)
+            {
+                panel.SelectTab((int)initialTab);
+                return;
+            }
+
+            panelStack.Add(panel);
+            panel.Open();
         }
 
         public bool IsOpen<T>() where T : RcUIPanel

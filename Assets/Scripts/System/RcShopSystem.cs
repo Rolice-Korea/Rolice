@@ -13,6 +13,8 @@ namespace Rolice.System
         NoEffect,
         Owned,
         NotEnoughCurrency,
+        AdUnavailable,
+        AdFailed,
     }
 
     /// <summary>하트 충전 검증 결과.</summary>
@@ -51,13 +53,31 @@ namespace Rolice.System
             return RcShopBuyCheck.Ok;
         }
 
-        /// <summary>재화 차감(Free면 생략) 후 Effect를 발동한다. 예외는 호출부가 처리.</summary>
+        /// <summary>재화 차감·광고 시청(Free면 생략) 후 Effect를 발동한다. 예외는 호출부가 처리.</summary>
         public static async UniTask<RcShopBuyCheck> BuyAsync(RcShopRow row)
         {
             var check = CanBuy(row);
             if (check != RcShopBuyCheck.Ok) return check;
 
-            if (TryResolveCostCurrency(row.CostType, out var currencyId))
+            if (row.CostType == RcShopCostType.Ad)
+            {
+                bool canClaim = await RcAdRewardService.Instance.CanClaimAsync();
+                if (!canClaim)
+                {
+                    Debug.Log("[RcShopSystem] 광고 보상 수령 불가(쿨타임/비로그인)");
+                    return RcShopBuyCheck.AdUnavailable;
+                }
+
+                bool watched = await RcBackendServices.Ads.ShowRewardedAdAsync();
+                if (!watched)
+                {
+                    Debug.Log("[RcShopSystem] 광고 시청 실패 또는 취소");
+                    return RcShopBuyCheck.AdFailed;
+                }
+
+                await RcBackendServices.AdReward.RecordRewardAsync();
+            }
+            else if (TryResolveCostCurrency(row.CostType, out var currencyId))
             {
                 bool spent = await RcBackendServices.Economy.SpendAsync(currencyId, row.CostValue);
                 if (!spent)

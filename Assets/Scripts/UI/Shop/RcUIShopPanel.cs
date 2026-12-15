@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Engine.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Rolice.UI
 {
@@ -16,6 +17,13 @@ namespace Rolice.UI
     /// </summary>
     public class RcUIShopPanel : RcUIPanel
     {
+        public RcShopTabType InitialTab { get; private set; } = RcShopTabType.Sticker;
+
+        public void SetInitialTab(RcShopTabType tab)
+        {
+            InitialTab = tab;
+        }
+
         public void OpenManaged()
         {
             RcUIManager.Instance.OpenShopPanel();
@@ -70,6 +78,7 @@ namespace Rolice.UI
         {
             presenter?.Unbind();
             presenter = null;
+            InitialTab = RcShopTabType.Sticker;
         }
 
         public void SelectTab(int index)
@@ -130,6 +139,9 @@ namespace Rolice.UI
                 widget.gameObject.SetActive(true);
                 binder?.Invoke(i, widget);
             }
+
+            if (parent is RectTransform parentRect)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(parentRect);
         }
 
         /// <summary>

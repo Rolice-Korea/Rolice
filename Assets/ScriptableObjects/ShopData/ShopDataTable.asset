@@ -48,6 +48,27 @@ MonoBehaviour:
     CostValue: 10000
     Effect:
       rid: 11
+  - ItemId: 50001
+    ItemType: 1
+    RequiredStars: 0
+    CostType: 1
+    CostValue: 1
+    Effect:
+      rid: 12
+  - ItemId: 50002
+    ItemType: 1
+    RequiredStars: 0
+    CostType: 3
+    CostValue: 0
+    Effect:
+      rid: 13
+  - ItemId: 50003
+    ItemType: 1
+    RequiredStars: 0
+    CostType: 1
+    CostValue: 1
+    Effect:
+      rid: 14
   references:
     version: 2
     RefIds:
@@ -66,3 +87,18 @@ MonoBehaviour:
     - rid: 11
       type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
       data:
+    - rid: 12
+      type: {class: RcAddCurrencyEffect, ns: , asm: Assembly-CSharp}
+      data:
+        CurrencyId: 1
+        Amount: 5
+    - rid: 13
+      type: {class: RcAddCurrencyEffect, ns: , asm: Assembly-CSharp}
+      data:
+        CurrencyId: 2
+        Amount: 1
+    - rid: 14
+      type: {class: RcAddCurrencyEffect, ns: , asm: Assembly-CSharp}
+      data:
+        CurrencyId: 3
+        Amount: 10000
