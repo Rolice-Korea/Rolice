@@ -43,34 +43,16 @@ namespace Rolice.DebugTools
             Object.Instantiate(prefab);
         }
 
-        [ConsoleMethod("AddGold", "골드 지급 (기본 10000)")]
-        public static void AddGold(int amount = 10000)
-        {
-            if (RcBackendServices.Economy == null)
-            {
-                Debug.LogWarning("[RcCheatManager] Economy 서비스가 아직 초기화되지 않았습니다.");
-                return;
-            }
+        // ─── 명령 ───────────────────────────────────────────────────────────
 
-            RcBackendServices.Economy.AddAsync(RcCurrencyType.Gold, amount).Forget();
-        }
-
-        // 콘솔은 C# 기본값 인자를 지원하지 않아, 생략용 오버로드를 따로 등록한다.
-
-        [ConsoleMethod("AddGem", "보석 100개 지급")]
-        public static void AddGem() => AddGem(100);
+        [ConsoleMethod("AddGold", "골드 지급")]
+        public static void AddGold(int amount) => AddCurrencyAsync(RcCurrencyType.Gold, amount).Forget();
 
         [ConsoleMethod("AddGem", "보석 지급")]
-        public static void AddGem(int amount) => AddGemAsync(amount).Forget();
-
-        [ConsoleMethod("AddHeart", "하트 1개 추가 (최대치까지)")]
-        public static void AddHeart() => AddHeart(1);
+        public static void AddGem(int amount) => AddCurrencyAsync(RcCurrencyType.Gem, amount).Forget();
 
         [ConsoleMethod("AddHeart", "하트 추가 (최대치까지)")]
         public static void AddHeart(int amount) => AddHeartAsync(amount).Forget();
-
-        [ConsoleMethod("RemoveHeart", "하트 1개 제거")]
-        public static void RemoveHeart() => RemoveHeart(1);
 
         [ConsoleMethod("RemoveHeart", "하트 제거 (0개까지)")]
         public static void RemoveHeart(int amount) => RemoveHeartAsync(amount).Forget();
@@ -78,17 +60,19 @@ namespace Rolice.DebugTools
         [ConsoleMethod("ResetAdvertisement", "광고 초기화")]
         public static void ResetAdvertisement() => ResetAdvertisementAsync().Forget();
 
-        private static async UniTaskVoid AddGemAsync(int amount)
+        // ─── 처리 ───────────────────────────────────────────────────────────
+
+        private static async UniTaskVoid AddCurrencyAsync(RcCurrencyType currencyType, int amount)
         {
             if (!IsValidAmount(amount)) return;
 
             try
             {
-                await RcBackendServices.Economy.AddAsync(RcCurrencyType.Gem, amount);
+                await RcBackendServices.Economy.AddAsync(currencyType, amount);
             }
             catch (Exception e)
             {
-                Debug.LogError($"[RcCheatManager] 보석 지급 실패: {e.Message}");
+                Debug.LogError($"[RcCheatManager] {currencyType} 지급 실패: {e.Message}");
             }
         }
 
