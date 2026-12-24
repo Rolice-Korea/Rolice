@@ -69,7 +69,7 @@ namespace Rolice.UI
             int index,
             Color previewColor,
             Sprite iconSprite,
-            RcCurrencyId? productCurrencyId,
+            RcCurrencyType? productCurrencyType,
             string quantityLabel,
             string price,
             RcShopCostType? costIconType,
@@ -80,8 +80,8 @@ namespace Rolice.UI
             dimPrice  = isPriceDimmed;
             onClicked = callback;
 
-            if (iconSprite == null && productCurrencyId.HasValue)
-                iconSprite = GetCurrencySprite(productCurrencyId.Value);
+            if (iconSprite == null && productCurrencyType.HasValue)
+                iconSprite = GetCurrencySprite(productCurrencyType.Value);
 
             if (skinImage != null)
             {
@@ -138,12 +138,12 @@ namespace Rolice.UI
                 priceText.color = (state == RcShopItemState.Owned || dimPrice) ? PriceOwnedColor : PriceActiveColor;
         }
 
-        private Sprite GetCurrencySprite(RcCurrencyId currencyId) => currencyId switch
+        private Sprite GetCurrencySprite(RcCurrencyType currencyType) => currencyType switch
         {
-            RcCurrencyId.Heart => heartIconSprite,
-            RcCurrencyId.Gem   => gemIconSprite,
-            RcCurrencyId.Gold  => goldIconSprite,
-            _                  => null,
+            RcCurrencyType.Heart => heartIconSprite,
+            RcCurrencyType.Gem   => gemIconSprite,
+            RcCurrencyType.Gold  => goldIconSprite,
+            _                    => null,
         };
 
         private void HandleClick()

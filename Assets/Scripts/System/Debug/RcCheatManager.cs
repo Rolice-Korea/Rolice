@@ -52,7 +52,7 @@ namespace Rolice.DebugTools
                 return;
             }
 
-            RcBackendServices.Economy.AddAsync(RcCurrencyId.Gold, amount).Forget();
+            RcBackendServices.Economy.AddAsync(RcCurrencyType.Gold, amount).Forget();
         }
 
         // 콘솔은 C# 기본값 인자를 지원하지 않아, 생략용 오버로드를 따로 등록한다.
@@ -84,7 +84,7 @@ namespace Rolice.DebugTools
 
             try
             {
-                await RcBackendServices.Economy.AddAsync(RcCurrencyId.Gem, amount);
+                await RcBackendServices.Economy.AddAsync(RcCurrencyType.Gem, amount);
             }
             catch (Exception e)
             {

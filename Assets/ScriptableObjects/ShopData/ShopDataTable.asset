@@ -13,41 +13,27 @@ MonoBehaviour:
   m_Name: ShopDataTable
   m_EditorClassIdentifier: Assembly-CSharp::RcShopDataTable
   rows:
-  - ItemId: 40001
-    ItemType: 0
-    RequiredStars: 0
-    CostType: 2
-    CostValue: 10000
-    Effect:
-      rid: 7
-  - ItemId: 40002
-    ItemType: 0
-    RequiredStars: 0
-    CostType: 2
-    CostValue: 10000
-    Effect:
-      rid: 8
-  - ItemId: 40003
-    ItemType: 0
-    RequiredStars: 0
-    CostType: 2
-    CostValue: 10000
-    Effect:
-      rid: 9
-  - ItemId: 40004
-    ItemType: 0
-    RequiredStars: 0
-    CostType: 2
-    CostValue: 10000
-    Effect:
-      rid: 10
   - ItemId: 40005
-    ItemType: 0
+    ItemType: 2
     RequiredStars: 0
     CostType: 2
     CostValue: 10000
     Effect:
       rid: 11
+  - ItemId: 40004
+    ItemType: 2
+    RequiredStars: 0
+    CostType: 2
+    CostValue: 10000
+    Effect:
+      rid: 10
+  - ItemId: 40006
+    ItemType: 2
+    RequiredStars: 0
+    CostType: 2
+    CostValue: 10000
+    Effect:
+      rid: 15
   - ItemId: 50001
     ItemType: 1
     RequiredStars: 0
@@ -72,15 +58,6 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 7
-      type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
-      data:
-    - rid: 8
-      type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
-      data:
-    - rid: 9
-      type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
-      data:
     - rid: 10
       type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
       data:
@@ -90,15 +67,18 @@ MonoBehaviour:
     - rid: 12
       type: {class: RcAddCurrencyEffect, ns: , asm: Assembly-CSharp}
       data:
-        CurrencyId: 1
+        CurrencyType: 3
         Amount: 5
     - rid: 13
       type: {class: RcAddCurrencyEffect, ns: , asm: Assembly-CSharp}
       data:
-        CurrencyId: 2
+        CurrencyType: 2
         Amount: 1
     - rid: 14
       type: {class: RcAddCurrencyEffect, ns: , asm: Assembly-CSharp}
       data:
-        CurrencyId: 3
-        Amount: 10000
+        CurrencyType: 1
+        Amount: 1000
+    - rid: 15
+      type: {class: RcOwnItemEffect, ns: , asm: Assembly-CSharp}
+      data:

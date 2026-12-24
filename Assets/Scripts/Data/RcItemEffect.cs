@@ -36,11 +36,11 @@ public class RcOwnItemEffect : IItemEffect
 [System.Serializable]
 public class RcAddCurrencyEffect : IItemEffect
 {
-    [SerializeField] public RcCurrencyId CurrencyId;
-    [SerializeField] public int          Amount;
+    [SerializeField] public RcCurrencyType CurrencyType;
+    [SerializeField] public int            Amount;
 
     public bool IsRepurchasable => true;
 
     public UniTask ApplyAsync(uint itemId)
-        => RcBackendServices.Economy.AddAsync(CurrencyId.ToKey(), Amount);
+        => RcBackendServices.Economy.AddAsync(CurrencyType.ToKey(), Amount);
 }

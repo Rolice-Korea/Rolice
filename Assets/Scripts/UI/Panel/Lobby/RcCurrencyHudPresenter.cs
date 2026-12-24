@@ -34,9 +34,9 @@ namespace Rolice.UI
             var state = RcPlayerState.Instance;
             if (state == null) return;
 
-            if (Panel.HeartWidget != null) Panel.HeartWidget.SetAmount(state.GetCurrency(RcCurrencyId.Heart.ToKey()));
-            if (Panel.GemWidget != null)   Panel.GemWidget.SetAmount(state.GetCurrency(RcCurrencyId.Gem.ToKey()));
-            if (Panel.GoldWidget != null)  Panel.GoldWidget.SetAmount(state.GetCurrency(RcCurrencyId.Gold.ToKey()));
+            if (Panel.HeartWidget != null) Panel.HeartWidget.SetAmount(state.GetCurrency(RcCurrencyType.Heart.ToKey()));
+            if (Panel.GemWidget != null)   Panel.GemWidget.SetAmount(state.GetCurrency(RcCurrencyType.Gem.ToKey()));
+            if (Panel.GoldWidget != null)  Panel.GoldWidget.SetAmount(state.GetCurrency(RcCurrencyType.Gold.ToKey()));
 
             RefreshGemAdHighlightAsync().Forget();
         }

@@ -21,7 +21,14 @@ namespace Rolice.UI
 
         protected override void OnInitialize()
         {
-            activeStickerId   = RcPlayerState.Instance.Data.SelectedStickerId;
+            activeStickerId = RcPlayerState.Instance.Data.SelectedStickerId;
+            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerTable : null;
+            if (activeStickerId != RcStickerTable.NoneId && (table == null || !table.TryFind(activeStickerId, out _)))
+            {
+                RcStickerSystem.Equip(RcStickerTable.NoneId);
+                activeStickerId = RcStickerTable.NoneId;
+            }
+
             selectedStickerId = activeStickerId;
 
             Panel.OnCloseClicked += HandleClose;

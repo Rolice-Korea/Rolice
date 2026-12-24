@@ -26,7 +26,7 @@ namespace Rolice.System
         private DateTime? _lastRegenAt;
 
         /// <summary>현재 하트 잔액 (로컬 캐시에서 즉시 반환).</summary>
-        public int Count => RcBackendServices.Economy.GetBalance(RcCurrencyId.Heart.ToKey());
+        public int Count => RcBackendServices.Economy.GetBalance(RcCurrencyType.Heart.ToKey());
 
         public bool IsFull    => Count >= MaxHearts;
         public bool HasHearts => Count > 0;

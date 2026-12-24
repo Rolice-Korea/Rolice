@@ -27,11 +27,11 @@ namespace Rolice.UI
 
         private struct ItemVisual
         {
-            public Color         Color;
-            public Sprite        Icon;
-            public RcCurrencyId? ProductCurrency;
-            public string        QuantityLabel;
-            public string        Name;
+            public Color           Color;
+            public Sprite          Icon;
+            public RcCurrencyType? ProductCurrency;
+            public string          QuantityLabel;
+            public string          Name;
         }
 
         protected override void OnInitialize()
@@ -162,12 +162,12 @@ namespace Rolice.UI
                     if (row.Effect is RcAddCurrencyEffect currencyEffect)
                     {
                         string qty  = $"x{currencyEffect.Amount:N0}";
-                        string name = $"{currencyEffect.CurrencyId} {qty}";
+                        string name = $"{currencyEffect.CurrencyType} {qty}";
                         return new ItemVisual
                         {
                             Color           = CurrencyFallbackColor,
                             Icon            = null,
-                            ProductCurrency = currencyEffect.CurrencyId,
+                            ProductCurrency = currencyEffect.CurrencyType,
                             QuantityLabel   = qty,
                             Name            = name,
                         };

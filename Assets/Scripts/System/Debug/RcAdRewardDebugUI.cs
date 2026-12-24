@@ -25,7 +25,7 @@ namespace Rolice.DebugTools
 
             GUI.Box(panelRect, "");
 
-            int gems = RcBackendServices.Economy.GetBalance(RcCurrencyId.Gem.ToKey());
+            int gems = RcBackendServices.Economy.GetBalance(RcCurrencyType.Gem.ToKey());
             GUI.Label(gemRect, $"💎 Gem: {gems}");
 
             GUI.enabled = !_isBusy;

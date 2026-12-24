@@ -39,7 +39,7 @@ namespace Rolice.UI
         private void RefreshBalance()
         {
             if (Panel == null) return;
-            Panel.SetGemBalance(RcBackendServices.Economy.GetBalance(RcCurrencyId.Gem));
+            Panel.SetGemBalance(RcBackendServices.Economy.GetBalance(RcCurrencyType.Gem));
         }
 
         /// <summary>광고 수령 가능 여부는 서버 시각 기준(비동기)이라 별도로 갱신한다.</summary>

@@ -42,8 +42,9 @@ namespace Rolice
 
     public enum RcItemType
     {
-        Sticker  = 0,
+        None     = 0,
         Currency = 1,
+        Sticker  = 2,
     }
 
     /// <summary>

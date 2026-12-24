@@ -46,8 +46,8 @@ namespace Rolice.System
             if (row.Effect == null) return RcShopBuyCheck.NoEffect;
             if (IsOwned(row))       return RcShopBuyCheck.Owned;
 
-            if (TryResolveCostCurrency(row.CostType, out var currencyId)
-                && RcBackendServices.Economy.GetBalance(currencyId) < row.CostValue)
+            if (TryResolveCostCurrency(row.CostType, out var currencyType)
+                && RcBackendServices.Economy.GetBalance(currencyType) < row.CostValue)
                 return RcShopBuyCheck.NotEnoughCurrency;
 
             return RcShopBuyCheck.Ok;
@@ -77,12 +77,12 @@ namespace Rolice.System
 
                 await RcBackendServices.AdReward.RecordRewardAsync();
             }
-            else if (TryResolveCostCurrency(row.CostType, out var currencyId))
+            else if (TryResolveCostCurrency(row.CostType, out var currencyType))
             {
-                bool spent = await RcBackendServices.Economy.SpendAsync(currencyId, row.CostValue);
+                bool spent = await RcBackendServices.Economy.SpendAsync(currencyType, row.CostValue);
                 if (!spent)
                 {
-                    Debug.Log($"[RcShopSystem] 잔액 부족: {currencyId} {row.CostValue}");
+                    Debug.Log($"[RcShopSystem] 잔액 부족: {currencyType} {row.CostValue}");
                     return RcShopBuyCheck.NotEnoughCurrency;
                 }
             }
@@ -97,7 +97,7 @@ namespace Rolice.System
         public static RcHeartRefillCheck CanRefillHeart(int gemCost)
         {
             if (RcHeartManager.Instance.IsFull) return RcHeartRefillCheck.Full;
-            if (RcBackendServices.Economy.GetBalance(RcCurrencyId.Gem) < gemCost)
+            if (RcBackendServices.Economy.GetBalance(RcCurrencyType.Gem) < gemCost)
                 return RcHeartRefillCheck.NotEnoughGem;
             return RcHeartRefillCheck.Ok;
         }
@@ -107,7 +107,7 @@ namespace Rolice.System
         {
             if (CanRefillHeart(gemCost) != RcHeartRefillCheck.Ok) return 0;
 
-            bool spent = await RcBackendServices.Economy.SpendAsync(RcCurrencyId.Gem, gemCost);
+            bool spent = await RcBackendServices.Economy.SpendAsync(RcCurrencyType.Gem, gemCost);
             if (!spent)
             {
                 Debug.Log("[RcShopSystem] 잼 부족");
@@ -119,7 +119,7 @@ namespace Rolice.System
             // 가득 차서 하트가 들어가지 못한 경우 잼 환불 (경합 방어)
             if (added <= 0)
             {
-                await RcBackendServices.Economy.AddAsync(RcCurrencyId.Gem, gemCost);
+                await RcBackendServices.Economy.AddAsync(RcCurrencyType.Gem, gemCost);
                 Debug.LogWarning("[RcShopSystem] 충전 실패(가득 참) → 잼 환불");
             }
             else
@@ -132,18 +132,18 @@ namespace Rolice.System
 
         // ─── Helpers ────────────────────────────────────────────────────────
 
-        private static bool TryResolveCostCurrency(RcShopCostType costType, out RcCurrencyId currencyId)
+        private static bool TryResolveCostCurrency(RcShopCostType costType, out RcCurrencyType currencyType)
         {
             switch (costType)
             {
                 case RcShopCostType.Gem:
-                    currencyId = RcCurrencyId.Gem;
+                    currencyType = RcCurrencyType.Gem;
                     return true;
                 case RcShopCostType.Gold:
-                    currencyId = RcCurrencyId.Gold;
+                    currencyType = RcCurrencyType.Gold;
                     return true;
                 default:
-                    currencyId = default;
+                    currencyType = default;
                     return false;
             }
         }

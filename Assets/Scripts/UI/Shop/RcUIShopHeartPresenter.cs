@@ -42,7 +42,7 @@ namespace Rolice.UI
             if (Panel == null) return;
 
             int hearts = RcHeartManager.Instance.Count;
-            int gems   = RcBackendServices.Economy.GetBalance(RcCurrencyId.Gem);
+            int gems   = RcBackendServices.Economy.GetBalance(RcCurrencyType.Gem);
             int cost   = Panel.GemCostPerHeart;
             var check  = RcShopSystem.CanRefillHeart(cost);
 

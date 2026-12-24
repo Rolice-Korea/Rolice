@@ -1,18 +1,18 @@
 namespace Rolice.Define
 {
-    public enum RcCurrencyId
+    public enum RcCurrencyType
     {
-        Star  = 0,
-        Heart = 1,
+        None  = 0,
+        Gold  = 1,
         Gem   = 2,
-        Gold  = 3,
+        Heart = 3,
     }
 
-    public static class RcCurrencyIdExtensions
+    public static class RcCurrencyTypeExtensions
     {
         /// <summary>
         /// 저장 키 변환. int 값이 아닌 이름 문자열로 저장해 세이브 안전성 확보.
         /// </summary>
-        public static string ToKey(this RcCurrencyId id) => id.ToString();
+        public static string ToKey(this RcCurrencyType id) => id.ToString();
     }
 }
