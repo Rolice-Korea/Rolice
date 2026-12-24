@@ -6,6 +6,7 @@ using Rolice.System;
 using Rolice.System.Backend;
 using Rolice.System.Economy;
 using UnityEngine;
+using Exception = System.Exception;
 
 namespace Rolice.DebugTools
 {
@@ -52,6 +53,105 @@ namespace Rolice.DebugTools
             }
 
             RcBackendServices.Economy.AddAsync(RcCurrencyId.Gold, amount).Forget();
+        }
+
+        // 콘솔은 C# 기본값 인자를 지원하지 않아, 생략용 오버로드를 따로 등록한다.
+
+        [ConsoleMethod("AddGem", "보석 100개 지급")]
+        public static void AddGem() => AddGem(100);
+
+        [ConsoleMethod("AddGem", "보석 지급")]
+        public static void AddGem(int amount) => AddGemAsync(amount).Forget();
+
+        [ConsoleMethod("AddHeart", "하트 1개 추가 (최대치까지)")]
+        public static void AddHeart() => AddHeart(1);
+
+        [ConsoleMethod("AddHeart", "하트 추가 (최대치까지)")]
+        public static void AddHeart(int amount) => AddHeartAsync(amount).Forget();
+
+        [ConsoleMethod("RemoveHeart", "하트 1개 제거")]
+        public static void RemoveHeart() => RemoveHeart(1);
+
+        [ConsoleMethod("RemoveHeart", "하트 제거 (0개까지)")]
+        public static void RemoveHeart(int amount) => RemoveHeartAsync(amount).Forget();
+
+        [ConsoleMethod("ResetAdvertisement", "광고 초기화")]
+        public static void ResetAdvertisement() => ResetAdvertisementAsync().Forget();
+
+        private static async UniTaskVoid AddGemAsync(int amount)
+        {
+            if (!IsValidAmount(amount)) return;
+
+            try
+            {
+                await RcBackendServices.Economy.AddAsync(RcCurrencyId.Gem, amount);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[RcCheatManager] 보석 지급 실패: {e.Message}");
+            }
+        }
+
+        private static async UniTaskVoid AddHeartAsync(int amount)
+        {
+            if (!IsValidAmount(amount)) return;
+
+            try
+            {
+                int added = await RcHeartManager.Instance.RefillAsync(amount);
+                Debug.Log($"[RcCheatManager] 하트 +{added} → {RcHeartManager.Instance.Count}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[RcCheatManager] 하트 추가 실패: {e.Message}");
+            }
+        }
+
+        private static async UniTaskVoid RemoveHeartAsync(int amount)
+        {
+            if (!IsValidAmount(amount)) return;
+
+            try
+            {
+                // 회복 타이머가 실제 소모와 똑같이 시작되도록 스테이지 진입과 같은 경로로 1개씩 뺀다.
+                int removed = 0;
+                while (removed < amount && await RcHeartManager.Instance.TrySpendAsync())
+                    removed++;
+
+                Debug.Log($"[RcCheatManager] 하트 -{removed} → {RcHeartManager.Instance.Count}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[RcCheatManager] 하트 제거 실패: {e.Message}");
+            }
+        }
+
+        private static async UniTaskVoid ResetAdvertisementAsync()
+        {
+            // ClearAsync는 비로그인 상태에서 조용히 끝나므로 여기서 먼저 알린다.
+            if (!RcBackendServices.Auth.IsAuthenticated)
+            {
+                Debug.LogWarning("[RcCheatManager] 광고 이력 초기화 불가: 로그인되지 않음");
+                return;
+            }
+
+            try
+            {
+                await RcBackendServices.AdReward.ClearAsync();
+                RcPlayerState.Instance.NotifyChanged(); // HUD 광고 하이라이트 갱신
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[RcCheatManager] 광고 이력 초기화 실패: {e.Message}");
+            }
+        }
+
+        private static bool IsValidAmount(int amount)
+        {
+            if (amount > 0) return true;
+
+            Debug.LogWarning("[RcCheatManager] 수량은 1 이상이어야 합니다.");
+            return false;
         }
     }
 }
