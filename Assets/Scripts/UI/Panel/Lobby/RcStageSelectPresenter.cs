@@ -29,7 +29,7 @@ namespace Rolice.UI
                 itemBuffer.Add(new RcStageSelectPanel.StageItemData
                 {
                     StageId = stage.Id,
-                    Label   = $"{stage.RowCount}x{stage.ColumnCount}",
+                    Label   = $"{stage.RowCount} x {stage.ColumnCount}",
                     State   = RcStageState.Unlocked,
                 });
             }
