@@ -4,7 +4,6 @@ using System.Globalization;
 using Cysharp.Threading.Tasks;
 using Engine.UI;
 using Rolice;
-using Rolice.Define;
 using Rolice.System;
 using UnityEngine;
 
@@ -17,21 +16,20 @@ namespace Rolice.UI
     {
         private static readonly Color CurrencyFallbackColor = new(1f, 0.84f, 0f, 1f);
 
-        private RcShopTabType currentTab    = RcShopTabType.Sticker;
-        private int           selectedIndex = -1;
-        private RcShopRow?    selectedRow;
-        private bool          adCanClaim;
-        private bool          adStatusLoaded;
+        private RcShopTabType  currentTab    = RcShopTabType.Sticker;
+        private int            selectedIndex = -1;
+        private RcShopDataRow? selectedRow;
+        private bool           adCanClaim;
+        private bool           adStatusLoaded;
 
-        private readonly List<RcShopRow> currentRows = new();
+        private readonly List<RcShopDataRow> currentRows = new();
 
         private struct ItemVisual
         {
-            public Color           Color;
-            public Sprite          Icon;
-            public RcCurrencyType? ProductCurrency;
-            public string          QuantityLabel;
-            public string          Name;
+            public Color  Color;
+            public Sprite Icon;
+            public string QuantityLabel;
+            public string Name;
         }
 
         protected override void OnInitialize()
@@ -66,16 +64,16 @@ namespace Rolice.UI
             currentRows.Clear();
 
             var itemType = TabToItemType(currentTab);
-            var rows     = RcDataTableManager.ShopDataTable?.GetItemsByType(itemType);
+            var rows     = RcShopSystem.GetRowsByType(itemType);
 
-            if (rows == null || rows.Count == 0)
+            if (rows.Count == 0)
             {
                 Panel.RefreshItemList((int)currentTab, 0, null);
                 UpdateSelectedDisplay();
                 return;
             }
 
-            foreach (var r in rows) currentRows.Add(r);
+            currentRows.AddRange(rows);
 
             Panel.RefreshItemList((int)currentTab, currentRows.Count, (index, widget) =>
             {
@@ -87,7 +85,6 @@ namespace Rolice.UI
                     index,
                     visual.Color,
                     visual.Icon,
-                    visual.ProductCurrency,
                     visual.QuantityLabel,
                     priceLabel,
                     costIconType,
@@ -136,26 +133,29 @@ namespace Rolice.UI
 
         // ─── State / Visual ─────────────────────────────────────────────────
 
-        private RcShopItemState ResolveState(RcShopRow row, int index)
+        private RcShopItemState ResolveState(RcShopDataRow row, int index)
         {
             if (index == selectedIndex) return RcShopItemState.Selected;
             if (RcShopSystem.IsOwned(row)) return RcShopItemState.Owned;
             return RcShopItemState.Normal;
         }
 
-        private ItemVisual GetVisual(RcShopRow row)
+        private ItemVisual GetVisual(RcShopDataRow row)
         {
-            switch (row.ItemType)
+            var item = RcDataTableManager.ItemDataTable?.FindById(row.ItemId);
+            var icon = item?.Icon;
+
+            switch (item?.ItemType)
             {
                 case RcItemType.Sticker:
                 {
-                    var table = RcDataTableManager.StickerTable;
-                    if (table != null && table.TryFind(row.ItemId, out var sticker))
+                    var table = RcDataTableManager.StickerDataTable;
+                    if (table != null && table.FindById(row.ItemId) is { } sticker)
                     {
                         var name = !string.IsNullOrEmpty(sticker.Name) ? sticker.Name : row.ItemId.ToString();
-                        return new ItemVisual { Color = Color.white, Icon = sticker.Icon, Name = name };
+                        return new ItemVisual { Color = Color.white, Icon = icon, Name = name };
                     }
-                    return new ItemVisual { Color = Color.white, Icon = null, Name = row.ItemId.ToString() };
+                    return new ItemVisual { Color = Color.white, Icon = icon, Name = row.ItemId.ToString() };
                 }
                 case RcItemType.Currency:
                 {
@@ -165,17 +165,16 @@ namespace Rolice.UI
                         string name = $"{currencyEffect.CurrencyType} {qty}";
                         return new ItemVisual
                         {
-                            Color           = CurrencyFallbackColor,
-                            Icon            = null,
-                            ProductCurrency = currencyEffect.CurrencyType,
-                            QuantityLabel   = qty,
-                            Name            = name,
+                            Color         = CurrencyFallbackColor,
+                            Icon          = icon,
+                            QuantityLabel = qty,
+                            Name          = name,
                         };
                     }
-                    return new ItemVisual { Color = CurrencyFallbackColor, Icon = null, Name = row.ItemId.ToString() };
+                    return new ItemVisual { Color = CurrencyFallbackColor, Icon = icon, Name = row.ItemId.ToString() };
                 }
                 default:
-                    return new ItemVisual { Color = Color.white, Icon = null, Name = row.ItemId.ToString() };
+                    return new ItemVisual { Color = Color.white, Icon = icon, Name = row.ItemId.ToString() };
             }
         }
 
@@ -203,7 +202,7 @@ namespace Rolice.UI
                 return;
             }
 
-            if (row.CostType == RcShopCostType.Ad)
+            if (row.CostType == RcShopCostType.Advertisement)
             {
                 Panel.SetSelectedItemPrice(FormatAdPriceLabel());
                 Panel.SetBuyButtonInteractable(adStatusLoaded && adCanClaim && row.Effect != null);
@@ -233,7 +232,7 @@ namespace Rolice.UI
             selectedIndex = index;
             selectedRow   = (index >= 0 && index < currentRows.Count)
                 ? currentRows[index]
-                : (RcShopRow?)null;
+                : (RcShopDataRow?)null;
 
             if (selectedRow.HasValue)
                 PreviewItem(selectedRow.Value);
@@ -241,12 +240,13 @@ namespace Rolice.UI
             RefreshSelectionStates();
         }
 
-        private static void PreviewItem(RcShopRow row)
+        private static void PreviewItem(RcShopDataRow row)
         {
             var cube = RcLobbyCube.Instance;
             if (cube == null) return;
 
-            if (row.ItemType == RcItemType.Sticker)
+            var itemType = RcDataTableManager.ItemDataTable?.FindById(row.ItemId)?.ItemType;
+            if (itemType == RcItemType.Sticker)
                 cube.PreviewSticker(row.ItemId);
             else
                 cube.RestoreActiveSkin();
@@ -287,7 +287,7 @@ namespace Rolice.UI
                         return;
                 }
 
-                if (row.CostType == RcShopCostType.Ad)
+                if (row.CostType == RcShopCostType.Advertisement)
                 {
                     adStatusLoaded = true;
                     adCanClaim     = false;
@@ -315,7 +315,7 @@ namespace Rolice.UI
         };
 
         private void ResolveSlotPriceDisplay(
-            RcShopRow row,
+            RcShopDataRow row,
             out string label,
             out RcShopCostType? costIconType,
             out bool dimPrice)
@@ -336,7 +336,7 @@ namespace Rolice.UI
                     costIconType = row.CostType;
                     dimPrice     = false;
                     break;
-                case RcShopCostType.Ad:
+                case RcShopCostType.Advertisement:
                     label        = FormatAdPriceLabel();
                     costIconType = null;
                     dimPrice     = !adStatusLoaded || !adCanClaim;
@@ -359,12 +359,12 @@ namespace Rolice.UI
             return $"Reset {nextResetLocal.ToString("HH:mm", CultureInfo.InvariantCulture)}";
         }
 
-        private static string FormatCost(RcShopRow row) => row.CostType switch
+        private static string FormatCost(RcShopDataRow row) => row.CostType switch
         {
-            RcShopCostType.Free => "Free",
-            RcShopCostType.Gold => $"{row.CostValue:N0} G",
-            RcShopCostType.Ad   => "View Ad",
-            _                   => $"{row.CostValue:N0} Gem",
+            RcShopCostType.None          => "Free",
+            RcShopCostType.Gold          => $"{row.CostValue:N0} G",
+            RcShopCostType.Advertisement => "View Ad",
+            _                            => $"{row.CostValue:N0} Gem",
         };
     }
 }

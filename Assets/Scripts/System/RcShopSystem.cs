@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using Rolice.Define;
 using Rolice.System.Backend;
@@ -33,15 +34,39 @@ namespace Rolice.System
     /// </summary>
     public static class RcShopSystem
     {
+        // ─── 상품 목록 ──────────────────────────────────────────────────────
+
+        /// <summary>아이템 타입별 상품 목록. 상점 테이블의 행 순서를 유지한다. 없으면 빈 목록.</summary>
+        public static List<RcShopDataRow> GetRowsByType(RcItemType itemType)
+        {
+            var result    = new List<RcShopDataRow>();
+            var shopTable = RcDataTableManager.ShopDataTable;
+            var itemTable = RcDataTableManager.ItemDataTable;
+            if (shopTable == null || shopTable.Rows == null || itemTable == null) return result;
+
+            foreach (var row in shopTable.Rows)
+            {
+                if (itemTable.FindById(row.ItemId) is not { } item)
+                {
+                    Debug.LogWarning($"[RcShopSystem] 아이템 테이블에 없는 상품: {row.ItemId}");
+                    continue;
+                }
+
+                if (item.ItemType == itemType) result.Add(row);
+            }
+
+            return result;
+        }
+
         // ─── 코스메틱 구매 ──────────────────────────────────────────────────
 
         /// <summary>재구매 불가 아이템을 이미 보유 중인지.</summary>
-        public static bool IsOwned(RcShopRow row)
+        public static bool IsOwned(RcShopDataRow row)
             => row.Effect != null
             && !row.Effect.IsRepurchasable
             && RcBackendServices.Economy.HasItem(row.ItemId.ToString());
 
-        public static RcShopBuyCheck CanBuy(RcShopRow row)
+        public static RcShopBuyCheck CanBuy(RcShopDataRow row)
         {
             if (row.Effect == null) return RcShopBuyCheck.NoEffect;
             if (IsOwned(row))       return RcShopBuyCheck.Owned;
@@ -54,12 +79,12 @@ namespace Rolice.System
         }
 
         /// <summary>재화 차감·광고 시청(Free면 생략) 후 Effect를 발동한다. 예외는 호출부가 처리.</summary>
-        public static async UniTask<RcShopBuyCheck> BuyAsync(RcShopRow row)
+        public static async UniTask<RcShopBuyCheck> BuyAsync(RcShopDataRow row)
         {
             var check = CanBuy(row);
             if (check != RcShopBuyCheck.Ok) return check;
 
-            if (row.CostType == RcShopCostType.Ad)
+            if (row.CostType == RcShopCostType.Advertisement)
             {
                 bool canClaim = await RcAdRewardService.Instance.CanClaimAsync();
                 if (!canClaim)

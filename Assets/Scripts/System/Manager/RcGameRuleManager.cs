@@ -64,6 +64,19 @@ public class RcGameRuleManager : RcSingletonMono<RcGameRuleManager>
         RcGameEvents.Instance.Publish(RcGameEvent.TurnChanged, currentTurn);
     }
 
+    /// <summary>현재 판의 별 개수. 클리어 1개, 이동 횟수 조건 +1개, 시간 조건 +1개. 조건 값은 RcStageDataTable이 가진다.</summary>
+    public int CalculateStars()
+    {
+        var stage = RcGameContext.SelectedStage;
+        int stars = 1;
+
+        // 화면에 초 단위로 버려서 표시하므로 판정도 같은 값으로 한다.
+        if (currentTurn <= stage.StarMove)      stars++;
+        if ((int)elapsedTime <= stage.StarTime) stars++;
+
+        return stars;
+    }
+
     public void CheckWinCondition()
     {
         if (!isInitialized || isGameOver) return;

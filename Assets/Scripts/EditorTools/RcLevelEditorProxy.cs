@@ -92,7 +92,7 @@ public class RcLevelEditorProxy : MonoBehaviour
         }
         if (_cachedColorTable == null) return;
 
-        var mat = _cachedColorTable.GetTileMaterial(color);
+        var mat = _cachedColorTable.FindByColorType(color)?.TileMaterial;
         if (mat == null) return;
 
         var renderer = go.GetComponentInChildren<Renderer>();

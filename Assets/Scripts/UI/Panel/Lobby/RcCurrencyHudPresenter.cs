@@ -15,8 +15,13 @@ namespace Rolice.UI
             if (Panel.GemWidget != null)   Panel.GemWidget.OnClicked   += OnCurrencyPlusClicked;
             if (Panel.GoldWidget != null)  Panel.GoldWidget.OnClicked  += OnCurrencyPlusClicked;
 
-            RcPlayerState.Instance.OnProgressChanged += Refresh;
-            Refresh();
+            RcPlayerState.Instance.OnCurrencyChanged += RefreshAmount;
+            RcAdRewardService.Instance.OnChanged     += RefreshGemAdHighlight;
+
+            RefreshAmount(RcCurrencyType.Heart);
+            RefreshAmount(RcCurrencyType.Gem);
+            RefreshAmount(RcCurrencyType.Gold);
+            RefreshGemAdHighlight();
         }
 
         protected override void OnDispose()
@@ -25,21 +30,25 @@ namespace Rolice.UI
             if (Panel.GemWidget != null)   Panel.GemWidget.OnClicked   -= OnCurrencyPlusClicked;
             if (Panel.GoldWidget != null)  Panel.GoldWidget.OnClicked  -= OnCurrencyPlusClicked;
 
-            if (RcPlayerState.Instance != null)
-                RcPlayerState.Instance.OnProgressChanged -= Refresh;
+            RcPlayerState.Instance.OnCurrencyChanged -= RefreshAmount;
+            RcAdRewardService.Instance.OnChanged     -= RefreshGemAdHighlight;
         }
 
-        private void Refresh()
+        private void RefreshAmount(RcCurrencyType type)
         {
-            var state = RcPlayerState.Instance;
-            if (state == null) return;
+            var widget = type switch
+            {
+                RcCurrencyType.Heart => Panel.HeartWidget,
+                RcCurrencyType.Gem   => Panel.GemWidget,
+                RcCurrencyType.Gold  => Panel.GoldWidget,
+                _                    => null,
+            };
 
-            if (Panel.HeartWidget != null) Panel.HeartWidget.SetAmount(state.GetCurrency(RcCurrencyType.Heart.ToKey()));
-            if (Panel.GemWidget != null)   Panel.GemWidget.SetAmount(state.GetCurrency(RcCurrencyType.Gem.ToKey()));
-            if (Panel.GoldWidget != null)  Panel.GoldWidget.SetAmount(state.GetCurrency(RcCurrencyType.Gold.ToKey()));
-
-            RefreshGemAdHighlightAsync().Forget();
+            if (widget != null)
+                widget.SetAmount(RcPlayerState.Instance.GetCurrency(type.ToKey()));
         }
+
+        private void RefreshGemAdHighlight() => RefreshGemAdHighlightAsync().Forget();
 
         private async UniTaskVoid RefreshGemAdHighlightAsync()
         {

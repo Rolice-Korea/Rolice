@@ -1,9 +1,13 @@
+using System;
 using System.Collections;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using Engine;
 using Engine.UI;
+using Rolice.Define;
 using Rolice.Particle;
+using Rolice.System.Backend;
+using Rolice.System.Economy;
 using Rolice.UI;
 using UnityEngine;
 
@@ -53,8 +57,25 @@ public class RcGameResultManager : RcSingletonMono<RcGameResultManager>
 
     private void OnGameWin()
     {
+        // 연출 중에 나가도 보상을 잃지 않도록 승리 즉시 지급한다.
+        GrantClearRewardAsync(RcGameRuleManager.Instance.CalculateStars()).Forget();
         StartCoroutine(VictorySequence());
     }
+
+    /// <summary>별 1개당 스테이지의 StarGold만큼 골드를 지급한다. 결과창은 지급 완료를 기다리지 않는다.</summary>
+    private static async UniTaskVoid GrantClearRewardAsync(int starCount)
+    {
+        try
+        {
+            await RcBackendServices.Economy.AddAsync(RcCurrencyType.Gold, CalculateRewardGold(starCount));
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[RcGameResultManager] 클리어 보상 지급 실패: {e.Message}");
+        }
+    }
+
+    private static int CalculateRewardGold(int starCount) => starCount * RcGameContext.SelectedStage.StarGold;
 
     private IEnumerator VictorySequence()
     {
@@ -91,8 +112,9 @@ public class RcGameResultManager : RcSingletonMono<RcGameResultManager>
     {
         int   moveCount   = RcGameRuleManager.Instance.CurrentTurn;
         float elapsedTime = RcGameRuleManager.Instance.ElapsedTime;
+        int   starCount   = RcGameRuleManager.Instance.CalculateStars();
 
-        ShowResultPanel(moveCount, elapsedTime);
+        ShowResultPanel(moveCount, elapsedTime, starCount);
     }
 
     private void PlayCameraZoomOut(System.Action onComplete = null)
@@ -122,14 +144,15 @@ public class RcGameResultManager : RcSingletonMono<RcGameResultManager>
             cam.orthographicSize = originalCameraSize;
     }
 
-    private void ShowResultPanel(int moveCount, float elapsedTime)
+    private void ShowResultPanel(int moveCount, float elapsedTime, int starCount)
     {
         var data = new RcGameResultData
         {
             IsVictory    = true,
             MoveCount    = moveCount,
             ElapsedTime  = elapsedTime,
-            StarCount    = 0,
+            StarCount    = starCount,
+            RewardGold   = CalculateRewardGold(starCount),
             HasNextStage = false
         };
 

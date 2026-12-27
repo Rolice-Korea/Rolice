@@ -24,20 +24,6 @@ namespace Rolice.Data
             return string.IsNullOrEmpty(DisplayName) ? $"Stage {StageNumber}" : DisplayName;
         }
 
-        // 별 1: 클리어 자체 / 별 2: 횟수 조건 / 별 3: 시간 조건
-        public int CalculateStars(int moveCount, float elapsedTime)
-        {
-            int stars = 1; // 클리어하면 무조건 1성
-
-            if (MoveCountThreshold > 0 && moveCount <= MoveCountThreshold)
-                stars++;
-
-            if (TimeThreshold > 0f && elapsedTime <= TimeThreshold)
-                stars++;
-
-            return stars;
-        }
-
         public void Validate() { }
     }
 }

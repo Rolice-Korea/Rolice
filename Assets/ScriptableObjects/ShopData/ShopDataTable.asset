@@ -14,44 +14,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RcShopDataTable
   rows:
   - ItemId: 40005
-    ItemType: 2
-    RequiredStars: 0
-    CostType: 2
+    CostType: 1
     CostValue: 10000
     Effect:
       rid: 11
   - ItemId: 40004
-    ItemType: 2
-    RequiredStars: 0
-    CostType: 2
+    CostType: 1
     CostValue: 10000
     Effect:
       rid: 10
   - ItemId: 40006
-    ItemType: 2
-    RequiredStars: 0
-    CostType: 2
+    CostType: 1
     CostValue: 10000
     Effect:
       rid: 15
   - ItemId: 50001
-    ItemType: 1
-    RequiredStars: 0
-    CostType: 1
+    CostType: 2
     CostValue: 1
     Effect:
       rid: 12
   - ItemId: 50002
-    ItemType: 1
-    RequiredStars: 0
     CostType: 3
     CostValue: 0
     Effect:
       rid: 13
   - ItemId: 50003
-    ItemType: 1
-    RequiredStars: 0
-    CostType: 1
+    CostType: 2
     CostValue: 1
     Effect:
       rid: 14

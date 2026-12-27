@@ -11,12 +11,12 @@ public class RcGameFlowManager : RcSingletonMono<RcGameFlowManager>
         InitializeSingleton();
     }
 
-    public void StartRandomGame(int gridSize)
+    public void StartStage(uint stageId)
     {
         if (RcSceneLoader.Instance.IsLoading) return;
 
         RcUIManager.Instance.CloseAll();
-        RcGameContext.SetGridSize(gridSize);
+        RcGameContext.SelectStage(stageId);
         RcSceneLoader.Instance.LoadScene(MainSceneName, OnBeforeSceneActivate);
     }
 

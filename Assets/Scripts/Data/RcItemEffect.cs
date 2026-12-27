@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// 아이템 구매 시 발동되는 효과의 추상 정의.
-/// [SerializeReference]로 ShopRow 안에 인라인 직렬화됨.
+/// [SerializeReference]로 ShopDataRow 안에 인라인 직렬화됨.
 /// </summary>
 public interface IItemEffect
 {

@@ -112,7 +112,7 @@ public class RcDiceIconWidget : MonoBehaviour
         if (RcDataTableManager.Instance == null) return;
         var table = RcDataTableManager.ColorMaterialTable;
         if (table == null) return;
-        var material = table.GetFaceMaterial(bottomColor);
+        var material = table.FindByColorType(bottomColor)?.FaceMaterial;
         if (material == null) return;
 
         Color glowColor = material.GetColor(ShaderGlowColor);

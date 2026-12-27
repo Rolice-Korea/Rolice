@@ -169,8 +169,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RcDataTableManager
   colorMaterialTableRef: {fileID: 11400000, guid: 56f6b05e8e9b4d71ac8e49b2065a8e4a, type: 2}
+  itemDataTableRef: {fileID: 11400000, guid: a7ceb7e3093b4f3e8de54b9cc390ae36, type: 2}
   shopDataTableRef: {fileID: 11400000, guid: 065ceab8775eeea4aa859b45001bc8e9, type: 2}
-  stickerTableRef: {fileID: 11400000, guid: d9b29809cc934f18a4b456a3e731a8b9, type: 2}
+  stageDataTableRef: {fileID: 11400000, guid: 8d540629dda94bbe9e7e40d034a8e2ee, type: 2}
+  stickerDataTableRef: {fileID: 11400000, guid: d9b29809cc934f18a4b456a3e731a8b9, type: 2}
 --- !u!1 &5123981453975841652
 GameObject:
   m_ObjectHideFlags: 0

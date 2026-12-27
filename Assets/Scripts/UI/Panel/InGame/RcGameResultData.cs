@@ -6,6 +6,7 @@ namespace Rolice.UI
         public int   MoveCount;
         public float ElapsedTime;
         public int   StarCount;
+        public int   RewardGold;
         public bool  HasNextStage;
     }
 }

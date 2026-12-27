@@ -52,9 +52,9 @@ namespace Rolice
     /// </summary>
     public enum RcShopCostType
     {
-        Free = 0,
-        Gem  = 1,
-        Gold = 2,
-        Ad   = 3,
+        None          = 0, // 무료
+        Gold          = 1,
+        Gem           = 2,
+        Advertisement = 3,
     }
 }

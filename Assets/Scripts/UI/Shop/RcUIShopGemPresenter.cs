@@ -22,7 +22,7 @@ namespace Rolice.UI
             Panel.OnCloseClicked += HandleClose;
             Panel.OnAdClicked    += HandleAd;
 
-            RcPlayerState.Instance.OnProgressChanged += RefreshBalance;
+            RcPlayerState.Instance.OnCurrencyChanged += HandleCurrencyChanged;
 
             RefreshBalance();
             RefreshAdAvailability().Forget();
@@ -33,7 +33,12 @@ namespace Rolice.UI
             Panel.OnCloseClicked -= HandleClose;
             Panel.OnAdClicked    -= HandleAd;
 
-            RcPlayerState.Instance.OnProgressChanged -= RefreshBalance;
+            RcPlayerState.Instance.OnCurrencyChanged -= HandleCurrencyChanged;
+        }
+
+        private void HandleCurrencyChanged(RcCurrencyType type)
+        {
+            if (type == RcCurrencyType.Gem) RefreshBalance();
         }
 
         private void RefreshBalance()

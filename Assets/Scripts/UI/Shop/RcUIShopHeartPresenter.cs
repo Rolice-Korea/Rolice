@@ -22,7 +22,7 @@ namespace Rolice.UI
             Panel.OnCloseClicked  += HandleClose;
             Panel.OnRefillClicked += HandleRefill;
 
-            RcPlayerState.Instance.OnProgressChanged += Refresh;
+            RcPlayerState.Instance.OnCurrencyChanged += HandleCurrencyChanged;
             RcHeartManager.Instance.OnChanged        += Refresh;
 
             Refresh();
@@ -33,8 +33,13 @@ namespace Rolice.UI
             Panel.OnCloseClicked  -= HandleClose;
             Panel.OnRefillClicked -= HandleRefill;
 
-            RcPlayerState.Instance.OnProgressChanged -= Refresh;
+            RcPlayerState.Instance.OnCurrencyChanged -= HandleCurrencyChanged;
             RcHeartManager.Instance.OnChanged        -= Refresh;
+        }
+
+        private void HandleCurrencyChanged(RcCurrencyType type)
+        {
+            if (type is RcCurrencyType.Gem or RcCurrencyType.Heart) Refresh();
         }
 
         private void Refresh()

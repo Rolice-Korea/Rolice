@@ -17,16 +17,16 @@ namespace Rolice.UI
         private uint selectedStickerId;
 
         // 0번 = Default(스티커 없음), 이후 = 보유 스티커
-        private readonly List<RcStickerData> ownedStickers = new();
+        private readonly List<RcStickerDataRow> ownedStickers = new();
 
         protected override void OnInitialize()
         {
             activeStickerId = RcPlayerState.Instance.Data.SelectedStickerId;
-            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerTable : null;
-            if (activeStickerId != RcStickerTable.NoneId && (table == null || !table.TryFind(activeStickerId, out _)))
+            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerDataTable : null;
+            if (activeStickerId != RcStickerDataTable.NoneId && (table == null || table.FindById(activeStickerId) == null))
             {
-                RcStickerSystem.Equip(RcStickerTable.NoneId);
-                activeStickerId = RcStickerTable.NoneId;
+                RcStickerSystem.Equip(RcStickerDataTable.NoneId);
+                activeStickerId = RcStickerDataTable.NoneId;
             }
 
             selectedStickerId = activeStickerId;
@@ -55,28 +55,30 @@ namespace Rolice.UI
         {
             ownedStickers.Clear();
 
-            ownedStickers.Add(new RcStickerData
+            ownedStickers.Add(new RcStickerDataRow
             {
-                Id   = RcStickerTable.NoneId,
+                Id   = RcStickerDataTable.NoneId,
                 Name = "Default",
             });
 
-            var table   = RcDataTableManager.Instance != null ? RcDataTableManager.StickerTable : null;
+            var table   = RcDataTableManager.Instance != null ? RcDataTableManager.StickerDataTable : null;
             var economy = RcBackendServices.Economy;
             if (table != null && table.Rows != null && economy != null)
             {
                 foreach (var row in table.Rows)
                 {
-                    if (row.Id == RcStickerTable.NoneId) continue;
+                    if (row.Id == RcStickerDataTable.NoneId) continue;
                     if (economy.HasItem(row.Id.ToString()))
                         ownedStickers.Add(row);
                 }
             }
 
+            var itemTable = RcDataTableManager.Instance != null ? RcDataTableManager.ItemDataTable : null;
             Panel.RefreshItemList(ownedStickers.Count, (index, widget) =>
             {
                 var entry = ownedStickers[index];
-                widget.Setup(index, DefaultEmptyStickerSlotColor, entry.Icon, HandleItemSelected);
+                var icon  = itemTable != null ? itemTable.FindById(entry.Id)?.Icon : null;
+                widget.Setup(index, DefaultEmptyStickerSlotColor, icon, HandleItemSelected);
                 widget.SetState(selectedStickerId == entry.Id, false);
             });
 
@@ -91,11 +93,11 @@ namespace Rolice.UI
 
         private static string ResolveStickerName(uint stickerId)
         {
-            if (stickerId == RcStickerTable.NoneId)
+            if (stickerId == RcStickerDataTable.NoneId)
                 return "Default";
 
-            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerTable : null;
-            if (table != null && table.TryFind(stickerId, out var data) && !string.IsNullOrEmpty(data.Name))
+            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerDataTable : null;
+            if (table != null && table.FindById(stickerId) is { } data && !string.IsNullOrEmpty(data.Name))
                 return data.Name;
 
             return stickerId.ToString();

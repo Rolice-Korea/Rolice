@@ -7,33 +7,30 @@ namespace Rolice.UI
 {
     public class RcStageSelectPresenter : RcUIPresenter<RcStageSelectPanel>
     {
-        private static readonly int[] GridSizes = { 4, 5, 6 };
-
-        private readonly List<RcStageSelectPanel.StageItemData> itemBuffer = new(GridSizes.Length);
+        private readonly List<RcStageSelectPanel.StageItemData> itemBuffer = new();
         private bool isStarting;
 
         protected override void OnInitialize()
         {
-            Panel.OnGridSizeSelected += HandleGridSizeSelected;
-            RefreshGridSizeList();
+            Panel.OnStageSelected += HandleStageSelected;
+            RefreshStageList();
         }
 
         protected override void OnDispose()
         {
-            Panel.OnGridSizeSelected -= HandleGridSizeSelected;
+            Panel.OnStageSelected -= HandleStageSelected;
         }
 
-        public void RefreshGridSizeList()
+        public void RefreshStageList()
         {
             itemBuffer.Clear();
-            for (int i = 0; i < GridSizes.Length; i++)
+            foreach (var stage in RcDataTableManager.StageDataTable.Rows)
             {
-                int size = GridSizes[i];
                 itemBuffer.Add(new RcStageSelectPanel.StageItemData
                 {
-                    GridSize = size,
-                    Label    = $"{size}x{size}",
-                    State    = RcStageState.Unlocked,
+                    StageId = stage.Id,
+                    Label   = $"{stage.RowCount}x{stage.ColumnCount}",
+                    State   = RcStageState.Unlocked,
                 });
             }
 
@@ -41,12 +38,12 @@ namespace Rolice.UI
             Panel.PlayEntryAnimation();
         }
 
-        private void HandleGridSizeSelected(int gridSize)
+        private void HandleStageSelected(uint stageId)
         {
-            StartGameAsync(gridSize).Forget();
+            StartGameAsync(stageId).Forget();
         }
 
-        private async UniTaskVoid StartGameAsync(int gridSize)
+        private async UniTaskVoid StartGameAsync(uint stageId)
         {
             if (isStarting) return;
             isStarting = true;
@@ -65,7 +62,7 @@ namespace Rolice.UI
             }
 
             isStarting = false;
-            RcGameFlowManager.Instance.StartRandomGame(gridSize);
+            RcGameFlowManager.Instance.StartStage(stageId);
         }
     }
 }

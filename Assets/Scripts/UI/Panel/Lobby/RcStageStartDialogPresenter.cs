@@ -63,7 +63,7 @@ namespace Rolice.UI
 
             _isSyncing = false;
             Panel.Close();
-            RcGameFlowManager.Instance.StartRandomGame(RcGameContext.SelectedGridSize);
+            RcGameFlowManager.Instance.StartStage(RcGameContext.SelectedStage.Id);
         }
 
         private void HandleCancel()

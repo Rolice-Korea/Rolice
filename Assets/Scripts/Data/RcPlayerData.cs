@@ -9,8 +9,6 @@ namespace Rolice.Data
         public int  Version           = 1;
         public uint SelectedStickerId = 0;
 
-        public List<RcStageProgress> StageProgressList = new();
-
         // --- 재화 ---
         // JsonUtility는 Dictionary 직렬화 불가 → parallel list 패턴 사용
         public List<string> CurrencyKeys   = new();
@@ -21,48 +19,10 @@ namespace Rolice.Data
         public List<string> OwnedItemsList = new();
 
         [NonSerialized]
-        private Dictionary<int, RcStageProgress> progressCache;
-
-        [NonSerialized]
         private Dictionary<string, int> currencyCache;
 
         [NonSerialized]
         private HashSet<string> ownedItemsCache;
-
-        public RcStageProgress GetProgress(int stageId)
-        {
-            EnsureCache();
-
-            if (progressCache.TryGetValue(stageId, out var progress))
-                return progress;
-
-            progress = new RcStageProgress(stageId);
-            StageProgressList.Add(progress);
-            progressCache[stageId] = progress;
-
-            return progress;
-        }
-
-        public bool IsStageCleared(int stageId)
-        {
-            EnsureCache();
-            return progressCache.TryGetValue(stageId, out var progress) && progress.IsCleared;
-        }
-
-        public int GetStageStars(int stageId)
-        {
-            EnsureCache();
-            return progressCache.TryGetValue(stageId, out var progress) ? progress.Stars : 0;
-        }
-
-        /// <summary>전 스테이지 누적 별 합. 상점 스킨 해금 게이트(RequiredStars) 판정용.</summary>
-        public int GetTotalStars()
-        {
-            int total = 0;
-            foreach (var progress in StageProgressList)
-                total += progress.Stars;
-            return total;
-        }
 
         // ─── 재화 접근 ─────────────────────────────────────────────────────
 
@@ -107,25 +67,31 @@ namespace Rolice.Data
                 OwnedItemsList.Add(itemId);
         }
 
+        /// <summary>재화와 보유 아이템 사본을 비운다. 서버 값을 반영하기 전에 옛 값을 없앨 때 쓴다.</summary>
+        public void ClearItems()
+        {
+            CurrencyKeys.Clear();
+            CurrencyValues.Clear();
+            OwnedItemsList.Clear();
+            RebuildCache();
+        }
+
+        /// <summary>장착한 스티커를 보유하고 있지 않으면 장착을 해제한다.</summary>
+        public void UnequipUnownedSticker()
+        {
+            if (!HasOwnedItem(SelectedStickerId.ToString()))
+                SelectedStickerId = 0;
+        }
+
         // ─── 캐시 관리 ──────────────────────────────────────────────────────
 
         public void RebuildCache()
         {
-            progressCache = new Dictionary<int, RcStageProgress>();
-            foreach (var progress in StageProgressList)
-                progressCache[progress.StageId] = progress;
-
             currencyCache = new Dictionary<string, int>(CurrencyKeys.Count);
             for (int i = 0; i < CurrencyKeys.Count && i < CurrencyValues.Count; i++)
                 currencyCache[CurrencyKeys[i]] = CurrencyValues[i];
 
             ownedItemsCache = new HashSet<string>(OwnedItemsList);
-        }
-
-        private void EnsureCache()
-        {
-            if (progressCache == null)
-                RebuildCache();
         }
 
         private void EnsureCurrencyCache()
@@ -144,11 +110,10 @@ namespace Rolice.Data
         {
             return new RcPlayerData
             {
-                Version           = 1,
-                StageProgressList = new List<RcStageProgress>(),
-                CurrencyKeys      = new List<string>(),
-                CurrencyValues    = new List<int>(),
-                OwnedItemsList    = new List<string>(),
+                Version        = 1,
+                CurrencyKeys   = new List<string>(),
+                CurrencyValues = new List<int>(),
+                OwnedItemsList = new List<string>(),
             };
         }
     }

@@ -11,7 +11,7 @@ namespace Rolice.System.Backend
     /// Firestore 기반 하트 시간 회복 서비스.
     ///
     /// Firestore 경로:
-    ///   users/{uid}/economy/Heart        → { "balance": N }           (IEconomyService와 공유)
+    ///   users/{uid}/item/Currency        → { "Heart": N }             (IEconomyService와 공유)
     ///   users/{uid}/data/heart_regen     → { "lastRegenAt": Timestamp }
     ///
     /// SyncRegenAsync / SpendHeartAsync 모두 cross-document 트랜잭션으로 원자 처리.
@@ -20,11 +20,9 @@ namespace Rolice.System.Backend
     public sealed class RcFirestoreHeartRegenService : IHeartRegenService
     {
         private const string UsersCollection  = "users";
-        private const string EconomySubcol    = "economy";
         private const string DataSubcol       = "data";
-        private const string HeartDocKey      = "Heart";
+        private const string HeartField       = "Heart";
         private const string RegenDocKey      = "heart_regen";
-        private const string BalanceField     = "balance";
         private const string LastRegenAtField = "lastRegenAt";
         private const int    RegenIntervalSec = 600;
 
@@ -48,8 +46,8 @@ namespace Rolice.System.Backend
                 return;
             }
 
-            var heartDocRef = HeartDocRef();
-            var regenDocRef = RegenDocRef();
+            var currencyDocRef = CurrencyDocRef();
+            var regenDocRef    = RegenDocRef();
 
             bool isFirstTime  = false;
             int  heartsAdded  = 0;
@@ -60,10 +58,10 @@ namespace Rolice.System.Backend
                 isFirstTime = false;
                 heartsAdded = 0;
 
-                var heartSnap = await transaction.GetSnapshotAsync(heartDocRef);
+                var heartSnap = await transaction.GetSnapshotAsync(currencyDocRef);
                 var regenSnap = await transaction.GetSnapshotAsync(regenDocRef);
 
-                int balance = heartSnap.TryGetValue(BalanceField, out long b) ? (int)b : 0;
+                int balance = heartSnap.TryGetValue(HeartField, out long b) ? (int)b : 0;
 
                 // 신규 유저: heart_regen 문서 없음 → 최대치로 초기화
                 if (!regenSnap.Exists)
@@ -71,8 +69,8 @@ namespace Rolice.System.Backend
                     isFirstTime = true;
                     newBalance  = maxHearts;
 
-                    transaction.Set(heartDocRef,
-                        new Dictionary<string, object> { { BalanceField, (long)maxHearts } },
+                    transaction.Set(currencyDocRef,
+                        new Dictionary<string, object> { { HeartField, (long)maxHearts } },
                         SetOptions.MergeAll);
 
                     transaction.Set(regenDocRef,
@@ -111,8 +109,8 @@ namespace Rolice.System.Backend
                 heartsAdded       = canAdd;
                 DateTime newRegen = lastRegen.AddSeconds(canAdd * RegenIntervalSec);
 
-                transaction.Set(heartDocRef,
-                    new Dictionary<string, object> { { BalanceField, (long)newBalance } },
+                transaction.Set(currencyDocRef,
+                    new Dictionary<string, object> { { HeartField, (long)newBalance } },
                     SetOptions.MergeAll);
 
                 transaction.Set(regenDocRef,
@@ -124,12 +122,12 @@ namespace Rolice.System.Backend
 
             if (isFirstTime)
             {
-                _cache.SetCurrency(HeartDocKey, newBalance);
+                _cache.SetCurrency(HeartField, newBalance);
                 Debug.Log($"[HeartRegen] 신규 유저 초기화: Heart={maxHearts}");
             }
             else if (heartsAdded > 0)
             {
-                _cache.SetCurrency(HeartDocKey, newBalance);
+                _cache.SetCurrency(HeartField, newBalance);
                 Debug.Log($"[HeartRegen] 회복 적용: +{heartsAdded} → {newBalance}");
             }
         }
@@ -144,8 +142,8 @@ namespace Rolice.System.Backend
                 return false;
             }
 
-            var heartDocRef = HeartDocRef();
-            var regenDocRef = RegenDocRef();
+            var currencyDocRef = CurrencyDocRef();
+            var regenDocRef    = RegenDocRef();
 
             bool insufficient = false;
             bool wasFull      = false;
@@ -156,8 +154,8 @@ namespace Rolice.System.Backend
                 insufficient = false;
                 wasFull      = false;
 
-                var heartSnap = await transaction.GetSnapshotAsync(heartDocRef);
-                int balance   = heartSnap.TryGetValue(BalanceField, out long b) ? (int)b : 0;
+                var heartSnap = await transaction.GetSnapshotAsync(currencyDocRef);
+                int balance   = heartSnap.TryGetValue(HeartField, out long b) ? (int)b : 0;
 
                 if (balance < 1)
                 {
@@ -168,8 +166,8 @@ namespace Rolice.System.Backend
                 wasFull    = balance >= maxHearts;
                 newBalance = balance - 1;
 
-                transaction.Set(heartDocRef,
-                    new Dictionary<string, object> { { BalanceField, (long)newBalance } },
+                transaction.Set(currencyDocRef,
+                    new Dictionary<string, object> { { HeartField, (long)newBalance } },
                     SetOptions.MergeAll);
 
                 // 최대치에서 소모: 타이머 시작 (서버 타임스탬프)
@@ -182,7 +180,7 @@ namespace Rolice.System.Backend
 
             if (insufficient) return false;
 
-            _cache.SetCurrency(HeartDocKey, newBalance);
+            _cache.SetCurrency(HeartField, newBalance);
             Debug.Log($"[HeartRegen] 소모 완료: Heart={newBalance}{(wasFull ? " (타이머 시작)" : "")}");
             return true;
         }
@@ -198,30 +196,30 @@ namespace Rolice.System.Backend
                 return 0;
             }
 
-            var heartDocRef = HeartDocRef();
-            int added       = 0;
-            int newBalance   = 0;
+            var currencyDocRef = CurrencyDocRef();
+            int added          = 0;
+            int newBalance     = 0;
 
             await Db.RunTransactionAsync(async transaction =>
             {
                 added = 0;
 
-                var heartSnap = await transaction.GetSnapshotAsync(heartDocRef);
-                int balance   = heartSnap.TryGetValue(BalanceField, out long b) ? (int)b : 0;
+                var heartSnap = await transaction.GetSnapshotAsync(currencyDocRef);
+                int balance   = heartSnap.TryGetValue(HeartField, out long b) ? (int)b : 0;
 
                 added      = Math.Min(count, Math.Max(0, maxHearts - balance));
                 newBalance = balance + added;
 
                 if (added <= 0) return;
 
-                transaction.Set(heartDocRef,
-                    new Dictionary<string, object> { { BalanceField, (long)newBalance } },
+                transaction.Set(currencyDocRef,
+                    new Dictionary<string, object> { { HeartField, (long)newBalance } },
                     SetOptions.MergeAll);
             });
 
             if (added > 0)
             {
-                _cache.SetCurrency(HeartDocKey, newBalance);
+                _cache.SetCurrency(HeartField, newBalance);
                 Debug.Log($"[HeartRegen] 충전 완료: +{added} → {newBalance}");
             }
 
@@ -243,9 +241,10 @@ namespace Rolice.System.Backend
 
         // ─── 헬퍼 ────────────────────────────────────────────────────────────
 
-        private DocumentReference HeartDocRef()
+        private DocumentReference CurrencyDocRef()
             => Db.Collection(UsersCollection).Document(Uid)
-                 .Collection(EconomySubcol).Document(HeartDocKey);
+                 .Collection(RcFirestoreEconomyService.ItemSubcol)
+                 .Document(RcFirestoreEconomyService.CurrencyDocKey);
 
         private DocumentReference RegenDocRef()
             => Db.Collection(UsersCollection).Document(Uid)

@@ -21,8 +21,8 @@ namespace Rolice.UI
         private void InitializeDisplay(RcGameResultData data)
         {
             Panel.SetResultTitle(data.IsVictory);
-            Panel.SetMoveCount(data.MoveCount);
-            Panel.HideStars();
+            Panel.SetRecord(data.MoveCount, data.ElapsedTime, data.RewardGold);
+            Panel.SetStars(data.StarCount);
             Panel.SetRetryButtonVisible(true);
             Panel.SetNextButtonVisible(false);
         }

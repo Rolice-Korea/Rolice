@@ -21,7 +21,7 @@ public class RcNormalTile : RcTileBase
     {
         if (tileRenderer == null) return;
         if (RcDataTableManager.Instance == null) return;
-        var mat = RcDataTableManager.ColorMaterialTable?.GetTileMaterial(color);
+        var mat = RcDataTableManager.ColorMaterialTable?.FindByColorType(color)?.TileMaterial;
         if (mat != null)
             tileRenderer.material = mat;
     }
@@ -42,7 +42,7 @@ public class RcNormalTile : RcTileBase
 
             if (RcDataTableManager.Instance != null)
             {
-                var fxPrefab = RcDataTableManager.ColorMaterialTable?.GetMatchEffect(color);
+                var fxPrefab = RcDataTableManager.ColorMaterialTable?.FindByColorType(color)?.MatchEffect;
                 if (fxPrefab != null)
                 {
                     Instantiate(fxPrefab, transform.position, Quaternion.identity);

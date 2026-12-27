@@ -10,19 +10,22 @@ namespace Rolice.System.Backend
     /// <summary>
     /// Firestore 기반 서버 권위 이코노미.
     ///
-    /// Firestore 경로:
-    ///   users/{uid}/economy/{currencyKey} → { "balance": N }
-    ///   users/{uid}/economy/items         → { "{itemId}": true }
+    /// Firestore 경로 (RcItemType 하나 = 문서 하나):
+    ///   users/{uid}/item/Currency → { "Gold": N, "Gem": N, "Heart": N }
+    ///   users/{uid}/item/Sticker  → { "Owned": [itemId, ...] }
     ///
     /// 쓰기는 서버에 먼저 반영, 성공 후 로컬 캐시(IPlayerDataCache) 갱신.
     /// 읽기는 로컬 캐시에서 즉시 반환.
     /// </summary>
     public sealed class RcFirestoreEconomyService : IEconomyService
     {
+        // Currency 문서는 하트 회복 서비스와 함께 쓴다.
+        internal const string ItemSubcol     = "item";
+        internal const string CurrencyDocKey = "Currency";
+
         private const string CollectionName = "users";
-        private const string EconomySubcol  = "economy";
-        private const string BalanceField   = "balance";
-        private const string ItemsDocKey    = "items";
+        private const string StickerDocKey  = "Sticker";
+        private const string OwnedField     = "Owned";
 
         private readonly IPlayerDataCache _cache;
 
@@ -43,8 +46,8 @@ namespace Rolice.System.Backend
         {
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount), "amount는 양수여야 합니다.");
 
-            await CurrencyDocRef(currencyKey).SetAsync(
-                new Dictionary<string, object> { { BalanceField, FieldValue.Increment(amount) } },
+            await ItemDocRef(CurrencyDocKey).SetAsync(
+                new Dictionary<string, object> { { currencyKey, FieldValue.Increment(amount) } },
                 SetOptions.MergeAll
             );
 
@@ -57,21 +60,24 @@ namespace Rolice.System.Backend
         {
             if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount), "amount는 양수여야 합니다.");
 
-            var  docRef      = CurrencyDocRef(currencyKey);
+            var  docRef       = ItemDocRef(CurrencyDocKey);
             bool insufficient = false;
             int  newBalance   = 0;
 
             await Db.RunTransactionAsync(async transaction =>
             {
+                // 충돌로 재시도될 때 이전 시도의 결과가 남지 않게 한다.
+                insufficient = false;
+
                 var  snapshot = await transaction.GetSnapshotAsync(docRef);
-                long balance  = snapshot.TryGetValue(BalanceField, out long b) ? b : 0;
+                long balance  = snapshot.TryGetValue(currencyKey, out long b) ? b : 0;
 
                 if (balance < amount) { insufficient = true; return; }
 
                 newBalance = (int)(balance - amount);
                 transaction.Update(docRef, new Dictionary<string, object>
                 {
-                    { BalanceField, FieldValue.Increment(-amount) }
+                    { currencyKey, FieldValue.Increment(-amount) }
                 });
             });
 
@@ -90,8 +96,9 @@ namespace Rolice.System.Backend
 
         public async UniTask AddItemAsync(string itemId)
         {
-            await ItemsDocRef().SetAsync(
-                new Dictionary<string, object> { { itemId, true } },
+            // 재화가 아닌 아이템은 현재 스티커뿐이다.
+            await ItemDocRef(StickerDocKey).SetAsync(
+                new Dictionary<string, object> { { OwnedField, FieldValue.ArrayUnion(long.Parse(itemId)) } },
                 SetOptions.MergeAll
             );
 
@@ -104,22 +111,22 @@ namespace Rolice.System.Backend
 
         public async UniTask SyncFromCloudAsync()
         {
-            var snapshot = await Db.Collection(CollectionName).Document(Uid)
-                                   .Collection(EconomySubcol).GetSnapshotAsync();
+            var (currencySnap, stickerSnap) = await UniTask.WhenAll(
+                ItemDocRef(CurrencyDocKey).GetSnapshotAsync().AsUniTask(),
+                ItemDocRef(StickerDocKey).GetSnapshotAsync().AsUniTask()
+            );
 
-            foreach (var doc in snapshot.Documents)
+            if (currencySnap.Exists)
             {
-                if (doc.Id == ItemsDocKey)
-                {
-                    foreach (var field in doc.ToDictionary())
-                        if (field.Value is bool owned && owned)
-                            _cache.AddOwnedItem(field.Key);
-                }
-                else
-                {
-                    if (doc.TryGetValue(BalanceField, out long balance))
-                        _cache.SetCurrency(doc.Id, (int)balance);
-                }
+                foreach (var field in currencySnap.ToDictionary())
+                    if (field.Value is long balance)
+                        _cache.SetCurrency(field.Key, (int)balance);
+            }
+
+            if (stickerSnap.TryGetValue(OwnedField, out List<long> ownedIds))
+            {
+                foreach (long itemId in ownedIds)
+                    _cache.AddOwnedItem(itemId.ToString());
             }
 
             Debug.Log("[Economy] 클라우드 동기화 완료");
@@ -127,12 +134,8 @@ namespace Rolice.System.Backend
 
         // ─── 헬퍼 ────────────────────────────────────────────────────────────
 
-        private DocumentReference CurrencyDocRef(string currencyKey)
+        private DocumentReference ItemDocRef(string docKey)
             => Db.Collection(CollectionName).Document(Uid)
-                 .Collection(EconomySubcol).Document(currencyKey);
-
-        private DocumentReference ItemsDocRef()
-            => Db.Collection(CollectionName).Document(Uid)
-                 .Collection(EconomySubcol).Document(ItemsDocKey);
+                 .Collection(ItemSubcol).Document(docKey);
     }
 }

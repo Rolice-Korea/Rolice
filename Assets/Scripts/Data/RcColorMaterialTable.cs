@@ -25,37 +25,12 @@ public class RcColorMaterialTable : RcDataTableSO<RcColorMaterialRow>
 
     protected override void OnTableChanged() => lookup = BuildLookup(r => r.ColorType);
 
-    public bool TryGetFaceMaterial(RcColorType colorType, out Material material)
-    {
-        material = null;
-        if (lookup == null) OnTableChanged();
-        if (!lookup.TryGetValue(colorType, out var row)) return false;
-        material = row.FaceMaterial;
-        return material != null;
-    }
-
-    public Material GetFaceMaterial(RcColorType colorType)
-    {
-        if (TryGetFaceMaterial(colorType, out var mat)) return mat;
-        Debug.LogWarning($"[RcColorMaterialTable] FaceMaterial not found for ColorType: {colorType}");
-        return null;
-    }
-
-    public Material GetTileMaterial(RcColorType colorType)
+    /// <summary>ColorType 으로 행 조회. 없으면 경고 로그를 남기고 null.</summary>
+    public RcColorMaterialRow? FindByColorType(RcColorType colorType)
     {
         if (lookup == null) OnTableChanged();
-        if (lookup.TryGetValue(colorType, out var row) && row.TileMaterial != null)
-            return row.TileMaterial;
-        Debug.LogWarning($"[RcColorMaterialTable] TileMaterial not found for ColorType: {colorType}");
-        return null;
-    }
-
-    public GameObject GetMatchEffect(RcColorType colorType)
-    {
-        if (lookup == null) OnTableChanged();
-        if (lookup.TryGetValue(colorType, out var row) && row.MatchEffect != null)
-            return row.MatchEffect;
-        Debug.LogWarning($"[RcColorMaterialTable] MatchEffect not found for ColorType: {colorType}");
+        if (lookup.TryGetValue(colorType, out var row)) return row;
+        Debug.LogWarning($"[RcColorMaterialTable] Row not found for ColorType: {colorType}");
         return null;
     }
 }

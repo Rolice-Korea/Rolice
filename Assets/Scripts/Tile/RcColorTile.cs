@@ -42,7 +42,7 @@ public class RcColorTile : RcTileBase
         if (meshRenderer == null) return;
         if (RcDataTableManager.Instance == null || RcDataTableManager.ColorMaterialTable == null) return;
 
-        Material skinMat = RcDataTableManager.ColorMaterialTable.GetFaceMaterial(colorType);
+        Material skinMat = RcDataTableManager.ColorMaterialTable.FindByColorType(colorType)?.FaceMaterial;
         if (skinMat != null)
         {
             var mats = meshRenderer.materials;

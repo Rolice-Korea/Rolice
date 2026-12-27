@@ -121,8 +121,7 @@ namespace Rolice.DebugTools
 
             try
             {
-                await RcBackendServices.AdReward.ClearAsync();
-                RcPlayerState.Instance.NotifyChanged(); // HUD 광고 하이라이트 갱신
+                await RcAdRewardService.Instance.ResetAsync();
             }
             catch (Exception e)
             {

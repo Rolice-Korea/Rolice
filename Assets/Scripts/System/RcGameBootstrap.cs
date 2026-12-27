@@ -49,9 +49,7 @@ public class RcGameBootstrap : MonoBehaviour
 
     private RcLevelDataSO GenerateRandomLevel()
     {
-        int gridSize = RcGameContext.SelectedGridSize > 0
-            ? RcGameContext.SelectedGridSize
-            : RcGameContext.DefaultGridSize;
+        RcStageDataRow stage = RcGameContext.SelectedStage;
 
         RcTileTypeSO tileType = ResolveNormalTileType();
         if (tileType == null)
@@ -61,10 +59,10 @@ public class RcGameBootstrap : MonoBehaviour
         }
 
         runtimeLevelData = ScriptableObject.CreateInstance<RcLevelDataSO>();
-        runtimeLevelData.Width = gridSize;
-        runtimeLevelData.Height = gridSize;
+        runtimeLevelData.Width = stage.ColumnCount;
+        runtimeLevelData.Height = stage.RowCount;
 
-        int totalTiles = gridSize * gridSize;
+        int totalTiles = stage.RowCount * stage.ColumnCount;
         runtimeLevelData.Tiles = new RcTileData[totalTiles];
 
         for (int i = 0; i < totalTiles; i++)
@@ -78,8 +76,8 @@ public class RcGameBootstrap : MonoBehaviour
         }
 
         runtimeLevelData.SpawnGridPosition = new Vector2Int(
-            Random.Range(0, gridSize),
-            Random.Range(0, gridSize)
+            Random.Range(0, stage.ColumnCount),
+            Random.Range(0, stage.RowCount)
         );
 
         runtimeLevelData.InitialDiceFaces = (RcColorType[])RcLevelDataSO.DefaultDiceFaces.Clone();

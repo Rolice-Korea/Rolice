@@ -22,6 +22,9 @@ namespace Rolice.System
     /// </summary>
     public sealed class RcAdRewardService : RcSingleton<RcAdRewardService>
     {
+        /// <summary>수령 이력이 바뀌어 수령 가능 여부를 다시 확인해야 할 때 알린다.</summary>
+        public event Action OnChanged;
+
         /// <summary>
         /// 오늘 보상을 수령할 수 있는지 확인한다.
         /// 비로그인이면 false. 이미 오늘 수령했으면 false.
@@ -64,9 +67,17 @@ namespace Rolice.System
 
             await RcBackendServices.Economy.AddAsync(RcCurrencyType.Gem.ToKey(), 1);
             await RcBackendServices.AdReward.RecordRewardAsync();
+            OnChanged?.Invoke();
 
             Debug.Log("[AdReward] 보상 지급 완료: Gem +1");
             return AdRewardResult.Success;
+        }
+
+        /// <summary>수령 이력을 지워 오늘 다시 수령할 수 있게 한다(치트용). 서버 오류 시 예외.</summary>
+        public async UniTask ResetAsync()
+        {
+            await RcBackendServices.AdReward.ClearAsync();
+            OnChanged?.Invoke();
         }
     }
 }

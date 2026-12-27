@@ -24,7 +24,8 @@ public static class RcDiceSkinApplier
             var color = faces[i];
             if (color == RcColorType.None) continue;
 
-            if (table.TryGetFaceMaterial(color, out var mat))
+            var mat = table.FindByColorType(color)?.FaceMaterial;
+            if (mat != null)
                 mats[slot] = mat;
         }
     }

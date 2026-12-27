@@ -24,12 +24,12 @@ namespace Rolice.UI
 
         public struct StageItemData
         {
-            public int GridSize;
+            public uint StageId;
             public string Label;
             public RcStageState State;
         }
 
-        public event Action<int> OnGridSizeSelected;
+        public event Action<uint> OnStageSelected;
 
         protected override void Awake()
         {
@@ -129,7 +129,7 @@ namespace Rolice.UI
             if (clickedIndex < itemPool.Count)
                 itemPool[clickedIndex].PlaySelectAnimation();
 
-            OnGridSizeSelected?.Invoke(currentItems[clickedIndex].GridSize);
+            OnStageSelected?.Invoke(currentItems[clickedIndex].StageId);
         }
     }
 }

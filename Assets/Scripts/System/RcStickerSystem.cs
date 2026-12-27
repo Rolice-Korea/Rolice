@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace Rolice.System
@@ -24,7 +26,7 @@ namespace Rolice.System
             get
             {
                 var state = RcPlayerState.Instance;
-                return state != null ? state.Data.SelectedStickerId : RcStickerTable.NoneId;
+                return state != null ? state.Data.SelectedStickerId : RcStickerDataTable.NoneId;
             }
         }
 
@@ -41,7 +43,7 @@ namespace Rolice.System
             activeComponents.Remove(component);
         }
 
-        /// <summary>스티커를 영속 장착하고 현재 활성화된 모든 주사위 컴포넌트에 즉시 반영한다.</summary>
+        /// <summary>스티커를 장착해 로컬과 서버에 저장하고, 현재 활성화된 모든 주사위 컴포넌트에 즉시 반영한다.</summary>
         public static void Equip(uint stickerId)
         {
             var state = RcPlayerState.Instance;
@@ -49,10 +51,24 @@ namespace Rolice.System
             {
                 state.Data.SelectedStickerId = stickerId;
                 state.SaveLocal();
+                SaveEquippedAsync(state).Forget();
             }
 
             foreach (var component in activeComponents)
                 SetSticker(component, stickerId);
+        }
+
+        /// <summary>장착 정보를 서버에 저장한다. 실패하면 로컬 장착은 유지되지만 다음 접속 때 서버 값으로 돌아간다.</summary>
+        private static async UniTaskVoid SaveEquippedAsync(RcPlayerState state)
+        {
+            try
+            {
+                await state.SaveToCloudAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[RcStickerSystem] 장착 서버 저장 실패: {e.Message}");
+            }
         }
 
         /// <summary>저장된 장착 스티커로 해당 컴포넌트를 복원한다.</summary>
@@ -71,10 +87,10 @@ namespace Rolice.System
             var renderer = component.TargetRenderer;
             if (renderer == null) return;
 
-            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerTable : null;
-            if (stickerId == RcStickerTable.NoneId
+            var table = RcDataTableManager.Instance != null ? RcDataTableManager.StickerDataTable : null;
+            if (stickerId == RcStickerDataTable.NoneId
                 || table == null
-                || !table.TryFind(stickerId, out var data)
+                || table.FindById(stickerId) is not { } data
                 || data.Texture == null)
             {
                 // 스티커 없음일 때는 MPB 오버라이드를 완전히 제거해 SRP Batcher 배칭을 유지한다.

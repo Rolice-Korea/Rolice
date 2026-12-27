@@ -1,3 +1,4 @@
+using System.Collections;
 using Engine.UI;
 using TMPro;
 using UnityEngine;
@@ -46,21 +47,30 @@ namespace Rolice.UI
             failedText.SetActive(!isVictory);
         }
 
-        public void SetMoveCount(int turnUsed)
+        /// <summary>이동 횟수, 걸린 시간(분:초), 받은 골드를 한 줄씩 표시한다.</summary>
+        public void SetRecord(int moveCount, float elapsedTime, int rewardGold)
         {
-            moveText.text = $"Move : {turnUsed}";
+            int minutes = Mathf.FloorToInt(elapsedTime / 60f);
+            int seconds = Mathf.FloorToInt(elapsedTime % 60f);
+
+            moveText.text = $"Move : {moveCount}\nTime : {minutes:D2}:{seconds:D2}\nGold : +{rewardGold}";
         }
 
-        public void HideStars()
+        /// <summary>별을 모두 끈 뒤 획득한 개수만큼 하나씩 켠다. 패널이 닫히면 연출도 멈춘다.</summary>
+        public void SetStars(int count)
         {
-            if (starGlows == null) return;
+            foreach (var star in starGlows)
+                star.SetActive(false);
 
-            for (int i = 0; i < starGlows.Length; i++)
+            StartCoroutine(PopStars(Mathf.Min(count, starGlows.Length)));
+        }
+
+        private IEnumerator PopStars(int count)
+        {
+            for (int i = 0; i < count; i++)
             {
-                if (starGlows[i] == null) continue;
-                starGlows[i].SetActive(false);
-                if (starGlows[i].transform.parent != null)
-                    starGlows[i].transform.parent.gameObject.SetActive(false);
+                yield return new WaitForSeconds(starPopDelay);
+                starGlows[i].SetActive(true);
             }
         }
 

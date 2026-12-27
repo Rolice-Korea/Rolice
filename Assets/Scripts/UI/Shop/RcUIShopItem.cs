@@ -1,7 +1,6 @@
 using System;
 using Engine.UI;
 using Rolice;
-using Rolice.Define;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,8 +36,7 @@ namespace Rolice.UI
         [SerializeField] private Image      currencyIconImage;
         [SerializeField] private TMP_Text   priceText;
 
-        [Header("Currency Icons")]
-        [SerializeField] private Sprite heartIconSprite;
+        [Header("Cost Icons")]
         [SerializeField] private Sprite goldIconSprite;
         [SerializeField] private Sprite gemIconSprite;
 
@@ -69,7 +67,6 @@ namespace Rolice.UI
             int index,
             Color previewColor,
             Sprite iconSprite,
-            RcCurrencyType? productCurrencyType,
             string quantityLabel,
             string price,
             RcShopCostType? costIconType,
@@ -79,9 +76,6 @@ namespace Rolice.UI
             itemIndex = index;
             dimPrice  = isPriceDimmed;
             onClicked = callback;
-
-            if (iconSprite == null && productCurrencyType.HasValue)
-                iconSprite = GetCurrencySprite(productCurrencyType.Value);
 
             if (skinImage != null)
             {
@@ -137,14 +131,6 @@ namespace Rolice.UI
             if (priceText != null)
                 priceText.color = (state == RcShopItemState.Owned || dimPrice) ? PriceOwnedColor : PriceActiveColor;
         }
-
-        private Sprite GetCurrencySprite(RcCurrencyType currencyType) => currencyType switch
-        {
-            RcCurrencyType.Heart => heartIconSprite,
-            RcCurrencyType.Gem   => gemIconSprite,
-            RcCurrencyType.Gold  => goldIconSprite,
-            _                    => null,
-        };
 
         private void HandleClick()
         {
